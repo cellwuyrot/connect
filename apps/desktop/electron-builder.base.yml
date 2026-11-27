@@ -1,0 +1,84 @@
+appId: ru.trioz.connect.desktop
+productName: TrioZ Connect
+copyright: Copyright © TrioZ
+
+# Runtime dependencies are JS-only and the Windows native addon is built by
+# npm run build. Avoid electron-builder's install-app-deps pruning the root
+# workspace during packaging. Install workspace dependencies before building.
+npmRebuild: false
+
+directories:
+  output: release
+  buildResources: build
+
+# Everything the packaged app needs at runtime. `static/` (the voice overlay and
+# splash) and `resources/` (icons) are resolved relative to the app root, so
+# they must be bundled alongside the compiled `dist/`.
+#
+# Иконки в build/ и resources/ не хранятся в git: их раскладывает
+# scripts/prepare-icons.mjs из assets/project/logostol.png на шаге `npm run build`.
+files:
+  - dist/**/*
+  - static/**/*
+  - resources/**/*
+  # WASAPI-SS: нативный аддон кладём рядом с dist/main/index.js
+  - build/Release/wasapi_capture.node
+  - package.json
+
+extraMetadata:
+  main: dist/main/index.js
+
+# Registers the trioz:// deep-link scheme with the OS installer.
+protocols:
+  - name: TrioZ Connect
+    schemes:
+      - trioz
+
+mac:
+  category: public.app-category.social-networking
+  icon: resources/icon.png
+  target:
+    - dmg
+    - zip
+
+win:
+  extraResources:
+    # WASAPI-SS: нативный аддон. electron-builder копирует его
+    # в resources/app/dist/main/ (рядом с index.js),
+    # откуда wasapiCapture.ts и подгружает его через require().
+    - from: build/Release/wasapi_capture.node
+      to: app/dist/main/wasapi_capture.node
+  # .ico отдельно не держим: electron-builder делает его из png сам, а лишняя
+  # копия картинки в git означала бы старый логотип при следующей смене.
+  icon: resources/icon.ico
+  # FIX-SEC: обновление ставится тихо и само (см. src/main/updater.ts), поэтому
+  # подмена файла на раздающем сервере или перехват по пути — это выполнение
+  # любого кода на машине пользователя. Единственная защита — подпись: без
+  # неё latest.yml проверяет только хеш, а хеш подменяется вместе с файлом.
+  # Сертификат передаётся сборке переменными CSC_LINK и CSC_KEY_PASSWORD
+  # (в файл их класть нельзя). До покупки сертификата проверку НЕ снимать,
+  # а выкладывать обновления только по HTTPS и с закрытой выгрузкой на сервер.
+  verifyUpdateCodeSignature: true
+  forceCodeSigning: true
+  target:
+    # nsis-web  → маленький онлайн-установщик (стаб), скачивает приложение с
+    #             вашего сервера во время установки (модель, как у Discord).
+    # nsis      → обычный автономный установщик (один самодостаточный .exe).
+    - nsis-web
+    - nsis
+
+# Общие настройки установщика (применяются к обоим NSIS-таргетам).
+nsis:
+  oneClick: false                       # мастер установки, а не «тихая» установка
+  perMachine: true
+  allowToChangeInstallationDirectory: true  # даёт выбрать папку/диск
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+
+linux:
+  icon: resources/icon.png
+  category: Network
+  target:
+    - AppImage
+    - deb
+

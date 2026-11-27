@@ -1,0 +1,46 @@
+{
+  "name": "trioz-connect-desktop",
+  "productName": "TZ Connect",
+  "version": "1.2.0",
+  "description": "Connect communication platform.",
+  "author": {
+    "name": "TZ Connect"
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "dist/main/index.js",
+  "scripts": {
+    "clean": "rimraf dist",
+    "build": "npm run icons && npm run build:native && tsc -p tsconfig.json && npm run bundle:preload",
+    "icons": "node scripts/prepare-icons.mjs",
+    "bundle:preload": "esbuild src/preload/index.ts src/preload/overlay.ts --bundle --platform=node --format=cjs --external:electron --outdir=dist/preload --log-level=warning",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint \"src/**/*.ts\"",
+    "start": "npm run build && electron .",
+    "dev": "npm run build && cross-env TRIOZ_DEV=1 electron .",
+    "dist": "npm run build && node ../../scripts/build-desktop.mjs",
+    "dist:dir": "npm run build && electron-builder --dir",
+    "build:native": "npx node-gyp rebuild --target=45.5.0 --arch=x64 --dist-url=https://electronjs.org/headers",
+    "install": "node scripts/native-install.mjs",
+    "prebuild": "node scripts/check-build-node.cjs",
+    "prebuild:native": "node scripts/check-build-node.cjs"
+  },
+  "dependencies": {
+    "@trioz/shared": "*",
+    "electron-store": "^8.2.0",
+    "electron-updater": "^6.3.9",
+    "socket.io-client": "^4.8.3"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@typescript-eslint/eslint-plugin": "^8.18.0",
+    "@typescript-eslint/parser": "^8.18.0",
+    "cross-env": "^7.0.3",
+    "electron": "45.5.0",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.1",
+    "eslint": "^8.57.1",
+    "rimraf": "^6.1.4",
+    "typescript": "^5.6.3"
+  }
+}

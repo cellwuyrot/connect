@@ -1,0 +1,132 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint-and-build:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: trioz_test
+          POSTGRES_PASSWORD: trioz_test
+          POSTGRES_DB: trioz_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U trioz_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql://trioz_test:trioz_test@localhost:5432/trioz_test
+      NEXTAUTH_SECRET: ci-test-secret-key-do-not-use-in-production
+      NEXTAUTH_URL: http://localhost:3000
+      # The web CI never runs Electron; skip the desktop workspace's ~200 MB
+      # binary download during `npm ci`.
+      ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Build shared contract
+        run: npm run build:shared
+
+      - name: Generate Prisma client
+        run: npx prisma generate --schema apps/web/prisma/schema.prisma
+
+      - name: Run migrations
+        run: npx prisma migrate deploy --schema apps/web/prisma/schema.prisma
+
+      # The cleanup suite deletes all rows in its database: never share it with
+      # other suites. Both databases are disposable CI service databases.
+      - name: Migrate isolated cleanup database
+        env:
+          DATABASE_URL: postgresql://trioz_test:trioz_test@localhost:5432/trioz_cleanup_test
+        run: npx prisma migrate deploy --schema apps/web/prisma/schema.prisma
+
+      - name: Verify schema matches migrations
+        run: npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel apps/web/prisma/schema.prisma --exit-code
+
+      - name: Typecheck web
+        run: npm run typecheck -w apps/web
+
+      - name: Typecheck tests
+        run: npm run test:types -w apps/web
+
+      - name: Typecheck desktop
+        run: npm run typecheck
+
+      - name: Tests (including PostgreSQL integration suites)
+        env:
+          COORDINATION_INTEGRATION_DATABASE_URL: postgresql://trioz_test:trioz_test@localhost:5432/trioz_test
+          STORAGE_INTEGRATION_DATABASE_URL: postgresql://trioz_test:trioz_test@localhost:5432/trioz_test
+          FEEDBACK_INTEGRATION_DATABASE_URL: postgresql://trioz_test:trioz_test@localhost:5432/trioz_test
+          STAGE13_INTEGRATION_DATABASE_URL: postgresql://trioz_test:trioz_test@localhost:5432/trioz_test
+          CLEANUP_INTEGRATION_DATABASE_URL: postgresql://trioz_test:trioz_test@localhost:5432/trioz_cleanup_test
+        run: npm run test -w apps/web -- --maxWorkers=2
+
+      - name: Desktop publication and static retention tests
+        run: node --test scripts/publish-desktop.test.mjs scripts/retain-next-static.test.mjs scripts/desktop-version-compat.test.mjs
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+      - name: Live realtime and upload-path integration tests
+        working-directory: apps/web
+        env:
+          DATABASE_URL: postgresql://trioz_test:trioz_test@localhost:5432/trioz_test
+          NEXTAUTH_URL: http://127.0.0.1:3345
+          PORT: 3345
+          REALTIME_INTEGRATION_BASE_URL: http://127.0.0.1:3345
+          REALTIME_INTEGRATION_DATABASE_URL: postgresql://trioz_test:trioz_test@localhost:5432/trioz_test
+          REALTIME_INTEGRATION_SECRET: ci-test-secret-key-do-not-use-in-production
+          UPLOAD_PATH_INTEGRATION_BASE_URL: http://127.0.0.1:3345
+          UPLOAD_PATH_INTEGRATION_LEGACY_FILE: ci-private-fixture.txt
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p public/uploads/documents
+          printf 'synthetic test file' > public/uploads/documents/$UPLOAD_PATH_INTEGRATION_LEGACY_FILE
+          NODE_ENV=production ../../node_modules/.bin/tsx server.ts > /tmp/tz-ci-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; rm -f public/uploads/documents/$UPLOAD_PATH_INTEGRATION_LEGACY_FILE' EXIT
+          ready=0
+          for i in $(seq 1 60); do
+            if curl -s -o /dev/null "$REALTIME_INTEGRATION_BASE_URL/"; then ready=1; break; fi
+            if ! kill -0 "$server" 2>/dev/null; then break; fi
+            sleep 1
+          done
+          if [ "$ready" != 1 ]; then cat /tmp/tz-ci-server.log; exit 1; fi
+          npm run test -- src/lib/realtimeAccess.integration.test.ts src/lib/uploadRequestPath.integration.test.ts --maxWorkers=1
+
+  dependency-audit:
+    # Separate job reports high/critical advisories. It does NOT gate other
+    # workflows unless repository release protections require it.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm audit --audit-level=high

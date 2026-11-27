@@ -1,0 +1,1701 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Bottom inset reserved by native shell chrome (the desktop notification
+     status bar). 0 in a normal browser; the Electron preload overrides it with
+     the bar's height so full-viewport layouts can subtract it and avoid an
+     overflow scrollbar. Analogous to env(safe-area-inset-bottom) on mobile. */
+  --tz-desktop-inset-bottom: 0px;
+
+  /* ── Светлая — «Лист» ───────────────────────────────────────────────────
+     Переработка прежней «Бумажной студии». Что было не так: сине-серые
+     поверхности (#eef0f5 при синих чернилах #1c2130) давали ощущение
+     выцветшего экрана, а глубина набиралась многослойными мягкими тенями —
+     от них интерфейс выглядел набором наклеенных карточек.
+
+     Стало: нейтральная шкала без синевы, белый лист контента и разделение
+     волосяной линией вместо размытых теней. Контраст текста поднят
+     (#17171a вместо #1c2130), чернила нейтральные — поэтому серые тона
+     остаются серыми и не уходят в холодный.
+
+     Акцент оставлен фиолетовым: это цвет продукта, а не оформление темы.
+     Материальные правила — в блоке «Лист» в конце файла. */
+  --background: #f2f2f3;
+  --foreground: #17171a;
+  --card-bg: #ffffff;
+  --card-border: #e5e5e8;
+  --muted: #5b5b64;
+  --muted-bg: #f4f4f6;
+  --tag-bg: #ececef;
+  --tag-text: #3a3a42;
+  /* Accent stored as RGB channels so Tailwind can apply opacity (text-accent/30) */
+  --accent: 109 40 217;
+  --accent-hover: 91 33 182;
+  /* «Чернила» для линий и сеток (RGB-каналы; в warm — тёплые). */
+  --lt-ink: 23 23 26;
+
+  /* Connect panel variables (light) */
+  --cn-rail:        #e8e8ea;
+  --cn-sidebar:     #f4f4f5;
+  --cn-main:        #ffffff;
+  --cn-border:      rgba(23,23,26,0.09);
+  --cn-accent:      #6d28d9;
+  --cn-accent-dim:  rgba(109,40,217,0.08);
+  --cn-accent-text: #5b21b6;
+  --cn-pill:        #6d28d9;
+  --cn-text:        #17171a;
+  --cn-muted:       #5b5b64;
+  --cn-hover:       rgba(23,23,26,0.05);
+}
+
+/* ── Light Warm variant ──────────────────────────────────────────────────
+   Тёплая пара «Листа»: та же структура (слой, кромка, свет), но крафтовая
+   палитра — солома, охра, тёплые чернила сепии. */
+.light.warm {
+  --background: #f5f0e8;
+  --foreground: #241c12;
+  --card-bg: #fffdf9;
+  --card-border: #eadfce;
+  --muted: #77685a;
+  --muted-bg: #f6efe4;
+  --tag-bg: #f3e8d5;
+  --tag-text: #92400e;
+  --accent: 234 88 12;
+  --accent-hover: 194 65 12;
+  --lt-ink: 74 55 33;
+
+  --cn-rail:        #ede4d6;
+  --cn-sidebar:     #f6f0e7;
+  --cn-main:        #fffdf9;
+  --cn-border:      rgba(74,55,33,0.10);
+  --cn-accent:      #ea580c;
+  --cn-accent-dim:  rgba(234,88,12,0.10);
+  --cn-accent-text: #c2410c;
+  --cn-pill:        #ea580c;
+  --cn-text:        #241c12;
+  --cn-muted:       #77685a;
+  --cn-hover:       rgba(74,55,33,0.05);
+}
+
+/* ── Cyber Dark (default dark) ─────────────────────────────────────────── */
+.dark {
+  --background: #0a0a0f;
+  --foreground: #e0e0e0;
+  --card-bg: rgba(255,255,255,0.05);
+  --card-border: rgba(255,255,255,0.1);
+  --muted: #9ca3af;
+  --muted-bg: rgba(255,255,255,0.05);
+  --tag-bg: rgba(255,255,255,0.08);
+  --tag-text: #d1d5db;
+  --accent: 0 240 255;
+  --accent-hover: 0 212 224;
+
+  --cn-rail:        #070709;
+  --cn-sidebar:     #0f0f17;
+  --cn-main:        #12121c;
+  --cn-border:      rgba(0,212,255,0.08);
+  --cn-accent:      #00d4ff;
+  --cn-accent-dim:  rgba(0,212,255,0.10);
+  --cn-accent-text: #00d4ff;
+  --cn-pill:        #00d4ff;
+  --cn-text:        #e8eaf0;
+  --cn-muted:       #8b93a3;             /* FIX-B5: было #4a5568, контраст ~3.2:1 */
+  --cn-hover:       rgba(0,212,255,0.05);
+}
+
+/* ── Monochrome — "Cinematic Industrial" ────────────────────────────────────
+   Not a grayscale filter but a re-imagined material design. Dominant tones are
+   black, graphite, charcoal, steel and ash; accents are cold white, smoky
+   chrome and faded silver. Surfaces are real materials — dark matte panels,
+   brushed metal, tempered glass and dusty translucent layers — carrying
+   micro-roughness, erosion and industrial wear. Built on the dark base
+   (`.dark.mono`) so Tailwind `dark:` utilities keep working. */
+.dark.mono {
+  --background: #060607;
+  --foreground: #e9eaec;
+  --card-bg: rgba(22,23,26,0.72);        /* tempered glass tint */
+  --card-border: rgba(255,255,255,0.09);
+  --muted: #83858c;                      /* steel / ash */
+  --muted-bg: rgba(255,255,255,0.04);
+  --tag-bg: rgba(255,255,255,0.06);
+  --tag-text: #d2d4da;
+  --accent: 210 213 219;                 /* faded silver */
+  --accent-hover: 236 238 243;           /* cold white */
+
+  --cn-rail:        #08080a;
+  --cn-sidebar:     #0e0e10;
+  --cn-main:        #0b0b0d;
+  --cn-border:      rgba(255,255,255,0.08);
+  --cn-accent:      #cfd2d8;             /* cold silver */
+  --cn-accent-dim:  rgba(255,255,255,0.07);
+  --cn-accent-text: #eef0f4;
+  --cn-pill:        #cfd2d8;
+  --cn-text:        #e9eaec;
+  --cn-muted:       #7b7d84;             /* ashy steel */
+  --cn-hover:       rgba(255,255,255,0.045);
+
+  /* ── Material textures (data-URI SVG; no assets needed) ──────────────────
+     --mono-grain : fine fractal noise → micro-roughness / film grain / dust
+     --mono-brush : anisotropic streaks → brushed metal & scratch / wear      */
+  --mono-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23g)'/%3E%3C/svg%3E");
+  --mono-brush: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.008 0.7' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23b)'/%3E%3C/svg%3E");
+}
+/* Cinematic backdrop: charcoal gradient + cold overhead key-light + edge
+   vignette + a dusting of grain, pinned to the viewport for a filmic feel. */
+.dark.mono body {
+  background:
+    var(--mono-grain),
+    radial-gradient(120% 82% at 50% -14%, rgba(200,206,216,0.10) 0%, transparent 58%),
+    radial-gradient(150% 125% at 50% 44%, transparent 50%, rgba(0,0,0,0.62) 100%),
+    linear-gradient(180deg, #050506 0%, #0a0a0c 46%, #0e0f12 100%);
+  background-attachment: fixed;
+  background-size: 140px 140px, 100% 100%, 100% 100%, 100% 100%;
+  background-blend-mode: overlay, normal, normal, normal;
+}
+
+/* ── Scrollbar ──────────────────────────────────────────────────────────── */
+* { scrollbar-width: thin; scrollbar-color: #d4d4d8 #f5f5f5; }
+.dark * { scrollbar-color: #2a2a40 #0a0a0f; }
+.dark.mono * { scrollbar-color: #3a3a3e #070708; }
+
+*::-webkit-scrollbar { width: 6px; }
+*::-webkit-scrollbar-track { background: #f5f5f5; }
+.dark *::-webkit-scrollbar-track { background: #0a0a0f; }
+*::-webkit-scrollbar-thumb { background: #d4d4d8; border-radius: 3px; }
+.dark *::-webkit-scrollbar-thumb { background: #2a2a40; border-radius: 3px; }
+.dark.mono *::-webkit-scrollbar-thumb { background: linear-gradient(180deg,#3d3e43,#212226); border-radius: 3px; }
+
+body {
+  color: var(--foreground);
+  background: var(--background);
+  overflow-x: hidden;
+}
+
+::selection { background: rgba(139,92,246,0.3); color: #fff; }
+.dark ::selection { background: rgba(0,240,255,0.3); color: #fff; }
+.dark.mono ::selection { background: rgba(255,255,255,0.22); color: #fff; }
+
+/* ── Native <select> dropdowns ───────────────────────────────────────────────
+   Electron on Windows (and some browsers) paint the native <option> popup with
+   the OS *light* palette, so in dark mode the list came out white-on-white and
+   the labels were invisible (see «Конфиденциальность» settings). Switching
+   `color-scheme` re-themes the whole native control — including its popup — to a
+   dark palette, and the explicit option colours are a belt-and-suspenders
+   fallback for engines that ignore `color-scheme` on <select>. */
+.dark select { color-scheme: dark; }
+.dark select option,
+.dark select optgroup {
+  background-color: #14141c;
+  color: #e8eaf0;
+}
+
+/* ── Connect 3-panel layout CSS helpers ─────────────────────────────────── */
+.cn-rail    { background: var(--cn-rail); border-right: 1px solid var(--cn-border); }
+.cn-sidebar { background: var(--cn-sidebar); border-right: 1px solid var(--cn-border); }
+.cn-main    { background: var(--cn-main); }
+
+.cn-nav-btn {
+  position: relative;
+  width: 44px; height: 44px;
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; border: none;
+  background: transparent;
+  color: var(--cn-muted);
+  transition: border-radius 0.2s, background 0.2s, color 0.2s, box-shadow 0.2s;
+}
+.cn-nav-btn:hover {
+  border-radius: 12px;
+  background: var(--cn-accent-dim);
+  color: var(--cn-accent-text);
+}
+.cn-nav-btn.active {
+  border-radius: 12px;
+  background: var(--cn-accent-dim);
+  color: var(--cn-accent-text);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--cn-accent) 35%, transparent);
+}
+/* Left pill indicator */
+.cn-nav-btn.active::before {
+  content: '';
+  position: absolute;
+  left: -12px; top: 50%; /* FIX-B2: -16px обрезался overflow-hidden рельсы */
+  transform: translateY(-50%);
+  width: 4px; height: 32px;
+  background: var(--cn-pill);
+  border-radius: 0 3px 3px 0;
+}
+
+.cn-channel-btn {
+  display: flex; align-items: center; gap: 8px;
+  width: calc(100% - 12px); margin: 1px 6px;
+  padding: 5px 8px 5px 10px;
+  border-radius: 6px; border: none;
+  background: transparent;
+  color: color-mix(in srgb, var(--cn-text) 62%, transparent);
+  font-size: 14px; font-weight: 400;
+  text-align: left; cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-left-color 0.15s;
+  border-left: 2px solid transparent;
+}
+.cn-channel-btn:hover {
+  background: var(--cn-hover);
+  color: var(--cn-text);
+}
+.cn-channel-btn.active {
+  background: var(--cn-accent-dim);
+  color: var(--cn-accent-text);
+  border-left-color: var(--cn-accent);
+  font-weight: 600;
+}
+
+.cn-section-label {
+  padding: 4px 8px 2px 16px;
+  font-size: 11px; font-weight: 700;
+  color: var(--cn-muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ── Animations ─────────────────────────────────────────────────────────── */
+@keyframes tz-glow-spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+@layer components {
+  .glass-card {
+    @apply bg-card backdrop-blur-xl border border-card-border rounded-2xl shadow-sm dark:shadow-none;
+  }
+
+  .glass-card-hover {
+    @apply glass-card transition-all duration-500
+      hover:bg-neutral-50 dark:hover:bg-white/10
+      hover:border-accent/40
+      hover:shadow-md dark:hover:shadow-[0_0_30px_rgba(0,240,255,0.15)];
+  }
+
+  .glow-text {
+    text-shadow: 0 0 20px rgba(139,92,246,0.5), 0 0 40px rgba(139,92,246,0.3);
+  }
+  .dark .glow-text {
+    text-shadow: 0 0 20px rgba(0,240,255,0.5), 0 0 40px rgba(0,240,255,0.3);
+  }
+  /* Monochrome is a flat, strict design — no coloured glow. */
+  .dark.mono .glow-text {
+    text-shadow: none;
+  }
+
+  .glow-border {
+    box-shadow: 0 0 15px rgba(139,92,246,0.2), inset 0 0 15px rgba(139,92,246,0.05);
+  }
+  .dark .glow-border {
+    box-shadow: 0 0 15px rgba(0,240,255,0.2), inset 0 0 15px rgba(0,240,255,0.05);
+  }
+
+  .btn-primary {
+    @apply px-6 py-3 bg-gradient-to-r from-violet-600 to-indigo-600 dark:from-cyan-500 dark:to-cyan-400
+    text-white dark:text-dark-900 font-semibold rounded-xl
+    transition-all duration-300 hover:shadow-lg hover:shadow-violet-500/30 dark:hover:shadow-[0_0_25px_rgba(0,240,255,0.5)] hover:scale-105 active:scale-95;
+  }
+
+  .btn-secondary {
+    @apply px-6 py-3 border border-accent/30 text-accent rounded-xl
+    transition-all duration-300 hover:bg-accent/10 hover:border-accent/60;
+  }
+
+  .btn-danger {
+    @apply px-4 py-2 bg-red-50 dark:bg-red-600/20 border border-red-200 dark:border-red-500/30 text-red-600 dark:text-red-400 rounded-lg
+    transition-all duration-300 hover:bg-red-100 dark:hover:bg-red-600/40;
+  }
+
+  .input-field {
+    @apply w-full px-4 py-3 bg-neutral-50 dark:bg-dark-800 border border-neutral-200 dark:border-white/10 rounded-xl
+    text-neutral-900 dark:text-white
+    placeholder-neutral-400 dark:placeholder-gray-500
+    focus:border-violet-400 dark:focus:border-cyan-400/50 focus:outline-none focus:ring-2 focus:ring-violet-400/20 dark:focus:ring-cyan-400/30
+    transition-all duration-300;
+  }
+
+  .section-title {
+    @apply text-3xl md:text-4xl font-display font-bold
+    bg-gradient-to-r from-violet-600 to-indigo-600 dark:from-cyan-400 dark:to-fantasy-purple bg-clip-text text-transparent;
+  }
+}
+
+@layer utilities {
+  .text-balance { text-wrap: balance; }
+
+  /* Custom PNG icons: black fill on light theme, original on dark theme.
+     Apply to <img> replacing inline SVG icons. Inherits current size classes (w-x h-x). */
+  .cn-icon {
+    display: inline-block;
+    object-fit: contain;
+    /* Light theme: full black fill */
+    filter: brightness(0);
+    opacity: 1;
+  }
+  .dark .cn-icon {
+    /* Dark theme: white monochrome fill */
+    filter: brightness(0) invert(1);
+  }
+}
+
+/* ── Mobile-specific ─────────────────────────────────────────────────── */
+@media (max-width: 767.98px) /* FIX-B7: не пересекается с Tailwind md: (min-width: 768px) */ {
+  /* Prevent body scroll when bottom sheets / modals are open */
+  .overflow-y-auto,
+  .overflow-y-scroll {
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Replace hover effects with active on touch */
+  .hover\:scale-105:active { transform: scale(1.02); }
+
+  /* Safe area awareness */
+  body {
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+  }
+
+  /* MOBILE-UI: без серой вспышки при тапах — активные состояния задаём сами */
+  * { -webkit-tap-highlight-color: transparent; }
+
+  /* MOBILE-UI: поля ввода не мельче 16px — мобильные браузеры не приближают
+     страницу при фокусе (авто-zoom срабатывает на шрифте < 16px) */
+  .input-field,
+  textarea.input-field,
+  input.input-field { font-size: 16px; }
+
+  /* MOBILE-UI: тулбар действий с сообщением раскрывается долгим нажатием
+     (класс tz-msg-touch вешает обработчик в MessageArea) — hover на таче нет */
+  .tz-msg-row.tz-msg-touch { background: var(--cn-accent-dim, rgba(127,127,127,0.08)); border-radius: 0.75rem; }
+  .tz-msg-row.tz-msg-touch .tz-msg-toolbar { opacity: 1; transform: none; pointer-events: auto; }
+
+  /* MOBILE-UI: у тулбара сообщений увеличенные тач-таргеты */
+  .tz-msg-toolbar button { min-width: 36px; min-height: 36px; }
+
+  /* MOBILE-FIX: каркас мессенджера — каскад высот от старых WebView к новым:
+     100vh (везде) → 100dvh (Chromium 108+) → --tz-app-h (JS, живёт при клавиатуре). */
+  .cn-main {
+    height: 100vh;
+    height: 100dvh;
+    height: var(--tz-app-h, 100dvh);
+  }
+
+  /* MOBILE-FIX: btn-primary/secondary — блочные (@apply px-6 py-3): при
+     увеличенных тач-таргетах (min-height) текст прижимался к верху и кнопки
+     выглядели «сломанными». На таче центрируем содержимое и глушим hover-скейл. */
+  .btn-primary,
+  .btn-secondary,
+  .btn-danger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .btn-primary:hover,
+  .btn-secondary:hover { transform: none; }
+}
+
+/* ── ANDROID-LOCK: Android-оболочка Connect (класс ставится до первой отрисовки) ── */
+/* Оболочка живёт строго в /connect: элементы, ведущие в сайтовые разделы
+   (лендинг, /settings, /user/…), помечены data-shell-hide и скрываются. */
+.tz-android [data-shell-hide="true"] { display: none !important; }
+
+/* MOBILE-UI: удобный отступ под системную полосу жестов */
+.tz-safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
+
+@keyframes particle-float {
+  0%, 100% { transform: translateY(0) translateX(0); opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  50% { transform: translateY(-100px) translateX(30px); }
+}
+
+@keyframes slide-in-right {
+  from { transform: translateX(100%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+.animate-slide-in-right {
+  animation: slide-in-right 0.2s ease-out;
+}
+
+/* ── Cosmic / space decor (used by the /about page) ─────────────────────── */
+@keyframes tz-twinkle {
+  0%, 100% { opacity: 0.15; transform: scale(0.7); }
+  50%      { opacity: 1;    transform: scale(1); }
+}
+@keyframes tz-nebula-drift {
+  0%   { transform: translate3d(0, 0, 0) scale(1); }
+  50%  { transform: translate3d(4%, -3%, 0) scale(1.08); }
+  100% { transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes tz-orbit-spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+@keyframes tz-orbit-spin-rev {
+  from { transform: rotate(360deg); }
+  to   { transform: rotate(0deg); }
+}
+@keyframes tz-float-y {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-14px); }
+}
+/* A shooting star streaks diagonally, then rests invisibly until the next run. */
+@keyframes tz-shoot {
+  0%       { transform: translate3d(0, 0, 0) rotate(18deg); opacity: 0; }
+  4%       { opacity: 1; }
+  18%      { opacity: 1; }
+  30%, 100%{ transform: translate3d(-460px, 150px, 0) rotate(18deg); opacity: 0; }
+}
+
+.tz-twinkle       { animation: tz-twinkle var(--tz-dur, 4s) ease-in-out infinite; }
+.tz-nebula-drift  { animation: tz-nebula-drift 22s ease-in-out infinite; }
+.tz-orbit-spin    { animation: tz-orbit-spin 60s linear infinite; transform-origin: center; }
+.tz-orbit-spin-rev{ animation: tz-orbit-spin-rev 90s linear infinite; transform-origin: center; }
+.tz-float-y       { animation: tz-float-y 7s ease-in-out infinite; }
+.tz-shoot         { animation: tz-shoot var(--tz-dur, 7s) ease-in var(--tz-delay, 0s) infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tz-twinkle, .tz-nebula-drift, .tz-orbit-spin, .tz-orbit-spin-rev,
+  .tz-float-y, .tz-shoot {
+    animation: none !important;
+  }
+}
+
+/* ── Workspace canvas (Рабочая среда) — monochrome dot grid ─────────────── */
+.tzw-grid {
+  background-color: #f2f2f3;
+  background-image: radial-gradient(rgba(0, 0, 0, 0.07) 1px, transparent 1px);
+  background-size: 22px 22px;
+  background-position: -1px -1px;
+}
+.dark .tzw-grid {
+  background-color: #0a0a0a;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+}
+.dark.mono .tzw-grid {
+  background-color: #070708;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   Monochrome — "Cinematic Industrial" material overrides.
+   These sit at the end of the file so they win over earlier component styles.
+   The whole app carries `.mono` on <html>, so the material language is applied
+   everywhere; /connect uses the particle scene with visibility and reduced-motion
+   handling. The goal is a re-imagined design — matte panels, brushed metal,
+   tempered glass, dusty layers, erosion & wear — not a grayscale filter.
+   ════════════════════════════════════════════════════════════════════════ */
+
+/* 1) Structural panels — dark matte + brushed metal, lit from above. ─────── */
+.mono .cn-rail {
+  background:
+    var(--mono-brush),
+    linear-gradient(90deg, rgba(255,255,255,0.03), rgba(255,255,255,0) 26%),
+    linear-gradient(180deg, #0b0b0d 0%, #050506 100%) !important;
+  background-size: 240px 240px, 100% 100%, 100% 100%;
+  background-blend-mode: soft-light, normal, normal;
+  border-right: 1px solid rgba(255,255,255,0.06);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.05), inset -1px 0 0 rgba(0,0,0,0.65);
+}
+.mono .cn-sidebar {
+  background:
+    var(--mono-grain),
+    linear-gradient(180deg, #121215 0%, #0d0d0f 100%) !important;
+  background-size: 140px 140px, 100% 100%;
+  background-blend-mode: overlay, normal;
+  border-right: 1px solid rgba(255,255,255,0.05);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+}
+/* The chat surface: matte charcoal with a cold key-light and edge vignette so
+   the area breathes cinematically now that the day/night scene is gone. */
+.mono .cn-main {
+  background:
+    var(--mono-grain),
+    radial-gradient(120% 80% at 50% -10%, rgba(200,206,216,0.06), transparent 55%),
+    radial-gradient(150% 120% at 50% 46%, transparent 54%, rgba(0,0,0,0.55) 100%),
+    linear-gradient(180deg, #0d0d10 0%, #090a0c 100%) !important;
+  background-size: 140px 140px, 100% 100%, 100% 100%, 100% 100%;
+  background-blend-mode: overlay, normal, normal, normal;
+}
+
+/* 2) Tempered glass — cold frosted, hairline edge, top sheen, dusty depth. ── */
+.mono .glass-card,
+.mono .glass-card-hover {
+  background: linear-gradient(180deg, rgba(32,33,37,0.72) 0%, rgba(17,18,21,0.74) 100%) !important;
+  backdrop-filter: blur(14px) saturate(0.55) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(0.55) !important;
+  border: 1px solid rgba(255,255,255,0.08) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.09),
+    inset 0 -1px 0 rgba(0,0,0,0.45),
+    0 18px 48px rgba(0,0,0,0.55) !important;
+}
+.mono .glass-card-hover:hover {
+  border-color: rgba(255,255,255,0.16) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.14),
+    inset 0 -1px 0 rgba(0,0,0,0.45),
+    0 22px 60px rgba(0,0,0,0.6) !important;
+}
+/* Coloured glows have no place in the monochrome material language. */
+.mono .glow-border { box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06) !important; }
+
+/* 3) Smoky chrome controls — brushed steel with a bright top edge. ───────── */
+.mono .btn-primary {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.12), rgba(255,255,255,0) 42%),
+    linear-gradient(180deg, #3b3c41 0%, #202024 55%, #141416 100%) !important;
+  color: #f5f6f8 !important;
+  border: 1px solid rgba(255,255,255,0.16) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 6px 18px rgba(0,0,0,0.5) !important;
+  text-shadow: 0 1px 0 rgba(0,0,0,0.45);
+}
+.mono .btn-primary:hover {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.18), rgba(255,255,255,0) 44%),
+    linear-gradient(180deg, #47484e 0%, #26262b 55%, #17171a 100%) !important;
+}
+.mono .btn-secondary {
+  border-color: rgba(255,255,255,0.18) !important;
+  color: #e9eaec !important;
+}
+.mono .btn-secondary:hover { background: rgba(255,255,255,0.06) !important; }
+
+/* 4) Inset steel input fields with a cold-white focus ring. ─────────────── */
+.mono .input-field {
+  background: linear-gradient(180deg, #0c0c0f, #101013) !important;
+  border-color: rgba(255,255,255,0.10) !important;
+  box-shadow: inset 0 1px 2px rgba(0,0,0,0.6) !important;
+}
+.mono .input-field:focus {
+  border-color: rgba(232,234,240,0.45) !important;
+  box-shadow: inset 0 1px 2px rgba(0,0,0,0.6), 0 0 0 3px rgba(210,213,219,0.13) !important;
+}
+
+/* 5) Headings — brushed cold-white → ash. No coloured text glow. ────────── */
+.mono .section-title {
+  /* Use background-image (not the `background` shorthand) so it doesn't reset
+     background-clip back to border-box and paint a solid block. */
+  background-image: linear-gradient(90deg, #ffffff 0%, #c9cace 45%, #85868c 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+.mono .glow-text { text-shadow: 0 1px 12px rgba(255,255,255,0.12) !important; }
+
+/* 6) Reduced motion — remove ambient/decorative loops; keep functional feedback.
+   Subtle CSS transitions (hover, focus) are intentionally kept so the metal &
+   glass feel tactile and premium. The loading spinner (animate-spin) stays. */
+.mono .animate-pulse,
+.mono .animate-ping,
+.mono .animate-bounce,
+.mono .animate-fade-in,
+.mono .tz-twinkle,
+.mono .tz-nebula-drift,
+.mono .tz-orbit-spin,
+.mono .tz-orbit-spin-rev,
+.mono .tz-float-y,
+.mono .tz-shoot {
+  animation: none !important;
+}
+/* No bouncy scaling — industrial UI stays composed under the pointer. */
+.mono .hover\:scale-105:hover,
+.mono .hover\:scale-\[1\.02\]:hover,
+.mono .active\:scale-95:active {
+  transform: none !important;
+}
+
+/* 7) Premium chips — brushed chrome. */
+.mono .mono-chip {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.16), rgba(255,255,255,0) 45%),
+    linear-gradient(135deg, #3f4045 0%, #222327 55%, #141517 100%) !important;
+  border: 1px solid rgba(255,255,255,0.18) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 10px 30px rgba(0,0,0,0.55) !important;
+  color: #f5f6f8 !important;
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   TZ.Connect — ОБНОВЛЕНИЕ: фиксы Monochrome · тема Monochrome Lite · UX чата
+   Добавьте содержимое этого файла В КОНЕЦ apps/web/src/app/globals.css.
+   Порядок важен: блок должен идти после существующих правил, чтобы побеждать.
+   ════════════════════════════════════════════════════════════════════════ */
+
+/* ── FIX-1 · Скроллбар в mono: трек оставался цвета Cyber (#0a0a0f) ────── */
+.dark.mono *::-webkit-scrollbar-track { background: #070708; }
+
+/* ── FIX-2 · У активной кнопки рейла оставалось цветное свечение —
+   в Monochrome его быть не должно (философия «no coloured glow») ───────── */
+.mono .cn-nav-btn.active {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.10), 0 0 0 1px rgba(255,255,255,0.07);
+}
+
+/* ── FIX-3 · `animation: none` замораживал функциональные состояния.
+   Скелетоны загрузки и live-индикаторы снова «дышат», но сдержанно.
+   Декоративные циклы (tz-twinkle, tz-orbit-* и т.д.) остаются
+   выключенными базовым блоком mono. ───────────────────────────────────── */
+@keyframes tz-func-pulse { 0%, 100% { opacity: .55; } 50% { opacity: .95; } }
+.mono .animate-pulse { animation: tz-func-pulse 2s ease-in-out infinite !important; }
+
+/* ── FIX-4 · Производительность: background-attachment: fixed форсирует
+   repaint всего вьюпорта на каждый кадр скролла и игнорируется iOS Safari.
+   Кинематографический задник переезжает на фиксированный псевдослой.
+   Старое правило `.dark.mono body { ... }` можно удалить — этот блок его
+   перекрывает. ──────────────────────────────────────────────────────────── */
+.dark.mono body { background: #060607 !important; }
+.dark.mono body::before {
+  content: "";
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    var(--mono-grain),
+    radial-gradient(120% 82% at 50% -14%, rgba(200,206,216,0.10) 0%, transparent 58%),
+    radial-gradient(150% 125% at 50% 44%, transparent 50%, rgba(0,0,0,0.62) 100%),
+    linear-gradient(180deg, #050506 0%, #0a0a0c 46%, #0e0f12 100%);
+  background-size: 140px 140px, 100% 100%, 100% 100%, 100% 100%;
+  background-blend-mode: overlay, normal, normal, normal;
+}
+
+/* ── FIX-5 · Контраст приглушённого текста (WCAG AA на фоне #0b0b0d) ───── */
+.dark.mono { --cn-muted: #8f9199; }
+
+/* ════════════════════════════════════════════════════════════════════════
+   Monochrome Lite — строгий минимализм: ТОЛЬКО чёрный текст на белом фоне.
+   Никаких текстур, градиентов и виньеток; единственное допустимое отклонение —
+   немногочисленные серые элементы (границы, вторичный текст, hover). На /connect
+   фон убран полностью — панели просто белые с тонкими серыми разделителями.
+   Строится на light-базе (`.light.mono-lite`), поэтому light-утилиты
+   Tailwind продолжают работать.
+   ════════════════════════════════════════════════════════════════════════ */
+.light.mono-lite {
+  --background: #ffffff;
+  --foreground: #000000;
+  --card-bg: #ffffff;
+  --card-border: rgba(0,0,0,0.12);
+  --muted: #5f6167;          /* серый — вспомогательный текст */
+  --muted-bg: rgba(0,0,0,0.04);
+  --tag-bg: rgba(0,0,0,0.06);
+  --tag-text: #000000;
+  --accent: 0 0 0;           /* чёрный */
+  --accent-hover: 0 0 0;
+
+  --cn-rail: #ffffff;
+  --cn-sidebar: #ffffff;
+  --cn-main: #ffffff;
+  --cn-border: rgba(0,0,0,0.10);
+  --cn-accent: #000000;
+  --cn-accent-dim: rgba(0,0,0,0.06);   /* светло-серая подсветка активного пункта */
+  --cn-accent-text: #000000;
+  --cn-pill: #000000;
+  --cn-text: #000000;
+  --cn-muted: #5f6167;       /* серый — вторичный текст */
+  --cn-hover: rgba(0,0,0,0.05);
+}
+
+/* Чистый белый фон без текстур, градиентов и оверлея */
+.light.mono-lite body { background: #ffffff !important; }
+.light.mono-lite body::before { content: none !important; display: none !important; background: none !important; }
+
+/* Жёсткий монохромный контур Mono Lite. Фильтр применяется к итоговому
+   изображению страницы, поэтому гасит любые обходные источники цвета:
+   inline-стили, изображения, видео, canvas, SVG, emoji и сторонние виджеты. */
+html.light.mono-lite body {
+  filter: grayscale(1) saturate(0) !important;
+}
+
+/* Структурные панели /connect — фон полностью убран (просто белый),
+   разделяются только тонкими серыми линиями */
+.mono-lite .cn-rail {
+  background: #ffffff !important;
+  border-right: 1px solid rgba(0,0,0,0.10);
+  box-shadow: none !important;
+}
+.mono-lite .cn-sidebar {
+  background: #ffffff !important;
+  border-right: 1px solid rgba(0,0,0,0.10);
+  box-shadow: none !important;
+}
+.mono-lite .cn-main {
+  background: #ffffff !important;
+  box-shadow: none !important;
+}
+
+/* Карточки — плоский белый с серой границей, без стекла и теней */
+.mono-lite .glass-card,
+.mono-lite .glass-card-hover {
+  background: #ffffff !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid rgba(0,0,0,0.12) !important;
+  box-shadow: none !important;
+}
+.mono-lite .glass-card-hover:hover {
+  border-color: rgba(0,0,0,0.22) !important;
+  box-shadow: none !important;
+}
+.mono-lite .glow-border { box-shadow: inset 0 0 0 1px rgba(0,0,0,0.10) !important; }
+.mono-lite .glow-text { text-shadow: none !important; }
+
+/* Кнопки — белый/серый фон, чёрный текст, серая граница */
+.mono-lite .btn-primary {
+  background: #f2f2f2 !important;
+  color: #000000 !important;
+  border: 1px solid rgba(0,0,0,0.20) !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+.mono-lite .btn-primary:hover { background: #e6e6e6 !important; }
+.mono-lite .btn-secondary { border-color: rgba(0,0,0,0.20) !important; color: #000000 !important; background: transparent !important; }
+.mono-lite .btn-secondary:hover { background: rgba(0,0,0,0.05) !important; }
+
+/* Поля ввода — белый фон, серая граница, чёрный текст */
+.mono-lite .input-field {
+  background: #ffffff !important;
+  border-color: rgba(0,0,0,0.18) !important;
+  color: #000000 !important;
+  box-shadow: none !important;
+}
+.mono-lite .input-field:focus {
+  border-color: rgba(0,0,0,0.55) !important;
+  box-shadow: 0 0 0 3px rgba(0,0,0,0.08) !important;
+}
+
+/* Заголовки — сплошной чёрный (без градиента) */
+.mono-lite .section-title {
+  background: none !important;
+  background-image: none !important;
+  -webkit-background-clip: initial !important;
+  background-clip: initial !important;
+  -webkit-text-fill-color: #000000 !important;
+  color: #000000 !important;
+}
+
+/* Дисциплина движения — как в mono: без декоративных циклов и подпрыгиваний */
+.mono-lite .animate-ping,
+.mono-lite .animate-bounce,
+.mono-lite .animate-fade-in,
+.mono-lite .tz-twinkle,
+.mono-lite .tz-nebula-drift,
+.mono-lite .tz-orbit-spin,
+.mono-lite .tz-orbit-spin-rev,
+.mono-lite .tz-float-y,
+.mono-lite .tz-shoot { animation: none !important; }
+.mono-lite .animate-pulse { animation: tz-func-pulse 2s ease-in-out infinite !important; }
+.mono-lite .hover\:scale-105:hover,
+.mono-lite .hover\:scale-\[1\.02\]:hover,
+.mono-lite .active\:scale-95:active { transform: none !important; }
+
+/* Скроллбар и выделение — серый на белом */
+.light.mono-lite * { scrollbar-color: #cfcfcf #ffffff; }
+.light.mono-lite *::-webkit-scrollbar-track { background: #ffffff; }
+.light.mono-lite *::-webkit-scrollbar-thumb { background: #cfcfcf; border-radius: 3px; }
+.light.mono-lite ::selection { background: rgba(0,0,0,0.12); color: #000000; }
+
+/* Дот-сетка рабочей среды — серые точки на белом */
+.light.mono-lite .tzw-grid {
+  background-color: #ffffff;
+  background-image: radial-gradient(rgba(0,0,0,0.10) 1px, transparent 1px);
+}
+
+/* Чипы приветствия /connect — белый/серый, чёрный текст, без металла */
+.mono-lite .mono-chip {
+  background: #f2f2f2 !important;
+  border: 1px solid rgba(0,0,0,0.18) !important;
+  box-shadow: none !important;
+  color: #000000 !important;
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   UX чата: hover-тулбар сообщений, dropzone, индикатор «печатает…»
+   ════════════════════════════════════════════════════════════════════════ */
+
+/* Hover-тулбар. Обёртке строки сообщения нужен класс `tz-msg-row`. */
+.tz-msg-row { position: relative; }
+
+/* PERF-CHAT: нативная «виртуализация» длинной ленты сообщений.
+   `content-visibility: auto` разрешает браузеру пропускать раскладку и отрисовку
+   строк, находящихся за пределами вьюпорта, — при десятках тысяч сообщений это
+   убирает лаги и делает прокрутку плавной. `contain-intrinsic-size: auto <h>`
+   задаёт оценку высоты для ещё не отрисованных строк (и запоминает фактическую
+   после первого показа), поэтому скроллбар не «прыгает». Строки остаются в DOM,
+   так что переходы к сообщению, дозагрузка и автоскролл вниз работают как прежде.
+   Ничего не меняется визуально: свойство влияет только на off-screen строки.
+
+   ВАЖНО: `content-visibility: auto` включает paint-containment и «обрезает»
+   всё, что выступает за рамку строки. У сообщения над рамкой всплывает hover-
+   тулбар, вниз/вверх — пикеры реакций и меню. Поэтому:
+   • `overflow-clip-margin` даёт запас, в который целиком помещается hover-тулбар.
+     Запас именно 56px, и это не «на всякий случай»: в канале тулбар выступает над
+     строкой на 14px, а в личных сообщениях — на 34–36px (см. `.tz-dm-msg-row
+     .tz-msg-toolbar`), плюс тень. Прежних 24px хватало только потому, что
+     containment снимало наведение;
+   • при фокусе внутри строки (или явном классе `tz-cv-show`, когда открыто меню
+     или пикер) containment снимается — эти всплывашки в запас не влезают.
+
+   FIX-HOVER-JUMP: здесь БЫЛО ещё `:hover`, и это оказалось багом. Пока строка
+   пропущена, её высоту задаёт оценка `contain-intrinsic-size` (48px); наведение
+   снимало containment, высота становилась фактической, и всё, что ниже,
+   подпрыгивало. Замер на трёх строках: наведённая строка стояла на месте, а
+   следующая за ней съезжала на 35px — отсюда и «часть текста прыгает, часть
+   нет». Наведение мышью не должно менять раскладку вообще, поэтому правило
+   убрано, а тулбару хватает запаса обрезки. */
+.tz-msg-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 48px;
+  overflow-clip-margin: 56px;
+}
+.tz-msg-row:focus-within,
+.tz-msg-row.tz-cv-show {
+  content-visibility: visible;
+}
+/* FIX-TOOLBAR-CENTER: тулбар стоял у правого края строки, а строка тянется на
+   всю ширину чата — от текста сообщения до него было полэкрана. Теперь он
+   по центру строки: до него одинаково близко из любой точки сообщения.
+   Сдвиг по X живёт в самом transform, поэтому анимация появления его учитывает. */
+.tz-msg-toolbar {
+  position: absolute; top: -14px; left: 50%; z-index: 20;
+  display: flex; align-items: center; gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--cn-sidebar);
+  border: 1px solid var(--cn-border);
+  box-shadow: 0 6px 18px rgba(0,0,0,0.18);
+  opacity: 0; transform: translate(-50%, 2px);
+  pointer-events: none;
+  transition: opacity .12s ease, transform .12s ease;
+}
+.tz-msg-row:hover .tz-msg-toolbar,
+.tz-msg-row:focus-within .tz-msg-toolbar,
+.tz-msg-row.tz-msg-hot .tz-msg-toolbar,
+.tz-msg-toolbar:focus-within { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.tz-msg-toolbar button {
+  display: flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px;
+  border-radius: 999px; border: none;
+  background: transparent; color: var(--cn-muted);
+  cursor: pointer;
+  transition: background .12s, color .12s;
+}
+.tz-msg-toolbar button:hover { background: var(--cn-hover); color: var(--cn-text); }
+.tz-msg-toolbar button.danger:hover { color: #ef4444; background: rgba(239,68,68,0.10); }
+.tz-msg-toolbar .tz-toolbar-feedback {
+  padding: 0 8px; font-size: 12px; font-weight: 600; color: var(--cn-accent-text);
+  white-space: nowrap;
+}
+/* Материальные версии тулбара */
+.mono .tz-msg-toolbar {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 10px 24px rgba(0,0,0,0.45);
+}
+.mono-lite .tz-msg-toolbar {
+  box-shadow: inset 0 1px 0 #ffffff, 0 8px 20px rgba(25,26,30,0.14);
+}
+
+/* Dropzone-оверлей перетаскивания файлов */
+.tz-dropzone {
+  position: absolute; inset: 8px; z-index: 40; pointer-events: none;
+  display: flex; align-items: center; justify-content: center;
+  border: 2px dashed color-mix(in srgb, var(--cn-accent) 55%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--cn-accent) 8%, transparent);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  color: var(--cn-accent-text);
+  font-weight: 600; font-size: 15px; letter-spacing: .02em;
+}
+
+/* Индикатор «печатает…» — функциональная анимация, живёт и в mono/mono-lite */
+@keyframes tz-typing-dot {
+  0%, 60%, 100% { opacity: .25; transform: translateY(0); }
+  30%           { opacity: 1;   transform: translateY(-2px); }
+}
+.tz-typing {
+  display: flex; align-items: center; gap: 6px;
+  min-height: 20px; padding: 0 16px 4px;
+  font-size: 12px; color: var(--cn-muted);
+}
+.tz-typing-dots { display: inline-flex; gap: 3px; }
+.tz-typing-dot {
+  width: 4px; height: 4px; border-radius: 50%;
+  background: currentColor;
+  animation: tz-typing-dot 1.2s ease-in-out infinite;
+}
+.tz-typing-dot:nth-child(2) { animation-delay: .15s; }
+.tz-typing-dot:nth-child(3) { animation-delay: .3s; }
+/* Явно исключаем из глушилки анимаций mono/mono-lite */
+.mono .tz-typing-dot, .mono-lite .tz-typing-dot {
+  animation: tz-typing-dot 1.2s ease-in-out infinite !important;
+}
+
+/* ══════════════════ FIX-BATCH (июль 2026) ══════════════════
+   Исправления заметных (B1–B6) и средних (B7–B12) багов дизайна.
+   Шкала z-index после нормализации (FIX-B10):
+     40 — плавающие элементы страницы    50 — навбар / дропдауны
+     60 — модалки                         70 — вложенные модалки / оверлеи
+     80 — полноэкранная демонстрация      85 — мини-профиль
+     90 — лайтбокс / сплэш                95 — системные индикаторы
+   ════════════════════════════════════════════════════════════ */
+
+/* FIX-B1/B18: высота навбара — одна переменная вместо магических 64px */
+:root {
+  --tz-navbar-h: 64px;
+}
+
+/* FIX-B6: класс tz-desktop ставится анти-flash-скриптом в <head> (layout.tsx)
+   до первой отрисовки — веб-навигация не мигает в Electron-оболочке. */
+html.tz-desktop .tz-web-only { display: none !important; }
+html.tz-desktop .tz-navbar-inner { max-width: none; }
+html.tz-desktop .tz-navbar-right { margin-left: 0 !important; margin-right: auto; }
+
+/* FIX-B11: резервируем место под полосу прокрутки — контент не сдвигается
+   на 6px при её появлении/исчезновении (только desktop). */
+@media (min-width: 768px) {
+  html { scrollbar-gutter: stable; }
+}
+
+/* UI-SCROLL: страница настроек скрывает системную полосу прокрутки.
+
+   Скрыт только индикатор. Прокрутка колесом, клавишами, тачпадом и
+   перетаскиванием остаётся: `overflow` не меняется, меняется лишь оформление
+   полосы. Резерв места (`scrollbar-gutter: stable` выше) здесь отключается —
+   иначе справа осталась бы пустая полоска шириной 6px вместо полосы.
+
+   Класс ставит и снимает сама страница настроек (useEffect, UI-SCROLL):
+   правило намеренно не общее, на остальных экранах полоса нужна как
+   указатель положения в длинных списках. */
+html.tz-hide-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+@media (min-width: 768px) {
+  html.tz-hide-scrollbar { scrollbar-gutter: auto; }
+}
+html.tz-hide-scrollbar::-webkit-scrollbar,
+html.tz-hide-scrollbar body::-webkit-scrollbar { width: 0; height: 0; display: none; }
+
+/* FIX-B12: видимый фокус для клавиатурной навигации */
+.cn-nav-btn:focus-visible,
+.cn-channel-btn:focus-visible,
+.tz-msg-toolbar button:focus-visible {
+  outline: 2px solid var(--cn-accent);
+  outline-offset: 2px;
+}
+
+/* TrioZ screen-share launch effect. The stage itself stays flat and rectangular;
+   only this short, non-blocking overlay animates when a stream is selected. */
+.tz-share-launch-fx { position:absolute; inset:0; z-index:20; overflow:hidden; display:grid; place-items:center; pointer-events:none; background:rgba(10,12,14,.78); }
+.tz-share-launch-card { position:relative; z-index:4; min-width:230px; padding:16px 18px; border:1px solid rgba(255,255,255,.12); border-radius:12px; background:#171a1d; color:#f5f7f8; display:grid; justify-items:center; box-shadow:0 16px 45px rgba(0,0,0,.42); animation:tz-share-card-in 1.55s ease both; }
+.tz-share-launch-card strong { margin-top:9px; font-size:13px; }
+.tz-share-launch-card small { margin-top:4px; color:rgba(255,255,255,.42); font-size:9px; }
+.tz-share-launch-icon { width:42px; height:42px; border-radius:12px; display:grid; place-items:center; color:#d6c9f6; background:rgba(139,92,246,.18); border:1px solid rgba(167,139,250,.35); }
+.tz-share-ring { position:absolute; left:50%; top:50%; width:70px; height:70px; margin:-35px 0 0 -35px; border:1px solid rgba(167,139,250,.75); border-radius:50%; opacity:0; animation:tz-share-ring 1.45s ease-out both; }
+.tz-share-ring-2 { animation-delay:.12s; border-color:rgba(34,211,238,.65); }
+.tz-share-ring-3 { animation-delay:.24s; }
+.tz-share-scan { position:absolute; left:8%; right:8%; top:16%; height:2px; background:#55b8c8; box-shadow:0 0 18px rgba(85,184,200,.8); opacity:0; animation:tz-share-scan 1.45s .18s ease-in-out both; }
+@keyframes tz-share-ring { 0%{transform:scale(.25);opacity:0} 20%{opacity:.9} 100%{transform:scale(11);opacity:0} }
+@keyframes tz-share-scan { 0%{top:16%;opacity:0} 16%{opacity:1} 82%{top:84%;opacity:.8} 100%{top:84%;opacity:0} }
+@keyframes tz-share-card-in { 0%{transform:translateY(8px) scale(.94);opacity:0} 18%,72%{transform:none;opacity:1} 100%{transform:translateY(-5px) scale(.98);opacity:0} }
+@media (prefers-reduced-motion:reduce){ .tz-share-ring,.tz-share-scan,.tz-share-launch-card{animation:none}.tz-share-launch-fx{display:none} }
+
+/* DM messages share the same component language as Connect without allowing
+   the hover toolbar to cover message text. */
+.tz-dm-msg-row { min-height: 42px; }
+/* FIX-DM-BAR: бар действий обязан помещаться В ОБЛАСТИ СООБЩЕНИЯ.
+
+   Было две независимые ошибки, и обе резали картинку.
+
+   1) По вертикали бар висел на 34–36px ВЫШЕ строки, то есть целиком за её
+      пределами. Но строка сообщения обрезает всё выступающее: у неё
+      `content-visibility: auto` (см. .tz-msg-row), а это paint-containment с
+      запасом `overflow-clip-margin`. При наведении бар и верхняя кромка
+      «пузыря» попадали под обрезку — это и выглядело как «сообщение
+      урезается». Опускаем бар внутрь строки: обрезать больше нечего.
+
+   2) По горизонтали DM-правила переопределяли `left`/`right`, но НЕ трогали
+      `transform: translate(-50%, …)` из базового правила (там бар центруется
+      через left:50%). В итоге к уже выставленному краю добавлялся сдвиг на
+      половину собственной ширины, и бар уезжал наружу — «панель плывёт».
+      Сбрасываем сдвиг по X, оставляя только анимацию по Y. */
+/* FIX-DM-BAR3: бар действий — СВЕРХУ НАД БЛОКОМ СООБЩЕНИЯ, зазор 2px.
+
+   История вопроса важна, чтобы не вернуться к старым ошибкам:
+   • сначала бар висел высоко над строкой (34–36px) и попадал под обрезку;
+   • потом его опустили внутрь строки — он лёг на текст;
+   • потом уехал в пустое поле сбоку — не понравилось визуально.
+   Сейчас он ровно над пузырём с зазором 2px и прижат к той же стороне, где
+   стоит само сообщение.
+
+   Почему теперь его не срежет, хотя он снова за пределами строки: у .tz-msg-row
+   есть `overflow-clip-margin: 56px` — запас обрезки, добавленный именно под
+   высоту этого бара с тенью. Бар выступает примерно на 32px — укладывается.
+
+   Сдвиг -100% живёт в transform, поэтому и состояние покоя, и состояние наведения
+   обязаны его повторять — иначе бар прыгнет на свою высоту в момент появления.
+   Место под него НЕ резервируется: любой резерв по :hover менял бы высоту
+   строки и лента подпрыгивала бы — это уже было и описано как FIX-HOVER-JUMP. */
+.tz-dm-msg-row .tz-msg-toolbar {
+  top: 0;
+  transform: translate(0, -100%);
+}
+.tz-dm-msg-row:hover .tz-msg-toolbar,
+.tz-dm-msg-row:focus-within .tz-msg-toolbar,
+.tz-dm-msg-row.tz-msg-hot .tz-msg-toolbar,
+.tz-dm-msg-row .tz-msg-toolbar:focus-within {
+  transform: translate(0, calc(-100% - 2px));
+}
+
+/* HOVER-GRACE: бар не ускальзывает из-под курсора.
+
+   Проблема была геометрической, а не в скорости анимации: между пузырём и
+   баром есть зазор 2px, и на этом зазоре курсор не над строкой и не над баром.
+   Поэтому две меры: пауза перед скрытием (класс tz-msg-hot из useHoverToolbar) и
+   невидимый мостик под баром, который стыкует его со строкой по области курсора.
+   Мостик без фона и не меняет раскладку: он абсолютный и живёт внутри бара,
+   а значит ловит мышь только когда бар видим (pointer-events наследуются). */
+.tz-dm-msg-row .tz-msg-toolbar::after {
+  content: "";
+  position: absolute;
+  left: -10px;
+  right: -10px;
+  top: 100%;
+  height: 12px;
+}
+/* По горизонтали — над своим же пузырём: своё сообщение справа, чужое слева.
+   Сброс translateX обязателен: базовое правило центрует бар через left:50% и
+   translate(-50%), и без сброса к краю добавлялся бы сдвиг на полширины —
+   именно от этого раньше «плыла панель» (см. FIX-DM-BAR). */
+.tz-dm-own .tz-msg-toolbar { right: 6px; left: auto; }
+.tz-dm-peer .tz-msg-toolbar { left: 6px; right: auto; }
+
+/* ════════════════════════════════════════════════════════════════════════
+   Светлая — «Лист»: материальные правила.
+
+   Прежняя редакция («Бумажная студия») набирала глубину размытыми тенями:
+   каждая панель и карточка отбрасывала своё облако, и экран читался как
+   стопка наклеек. Здесь глубина строится иначе — одной волосяной кромкой на
+   стыке поверхностей и разной светлотой самих поверхностей. Тень осталась
+   ровно там, где элемент действительно поднят над листом: у карточки при
+   наведении и у модальных слоёв, которые рисуются своими правилами.
+
+   Палитра нейтральная, без синевы; акцент — фиолет продукта (в warm-варианте
+   охра, подхватывается через --lt-ink / --cn-accent автоматически).
+   Scoped `.light:not(.mono-lite)` — Monochrome Lite остаётся строгим ч/б.
+   Блок в конце файла, чтобы побеждать базовые правила компонентов.
+   ════════════════════════════════════════════════════════════════════════ */
+
+/* 0) Подложка: ровный нейтральный тон. Прежний верхний градиент убран — он
+   давал сероватую полосу под шапкой и ничего не сообщал. */
+.light:not(.mono-lite) body {
+  background: var(--background);
+}
+
+/* 1) Три поверхности разной светлоты, разделённые волосяной кромкой:
+   рейл темнее сайдбара, сайдбар темнее листа контента. Порядок светлот и
+   есть иерархия — подсказывать её тенями не нужно. */
+.light:not(.mono-lite) .cn-rail {
+  background: var(--cn-rail);
+  border-right: 1px solid rgb(var(--lt-ink) / 0.08);
+  box-shadow: none;
+}
+.light:not(.mono-lite) .cn-sidebar {
+  border-right: 1px solid rgb(var(--lt-ink) / 0.07);
+  box-shadow: none;
+}
+.light:not(.mono-lite) .cn-main {
+  background: var(--cn-main);
+}
+
+/* 2) Карточки: чёткая кромка вместо облака. Поднимается карточка только под
+   курсором — тогда тень означает «это можно нажать», а не украшение. */
+.light:not(.mono-lite) .glass-card,
+.light:not(.mono-lite) .glass-card-hover {
+  background: var(--card-bg);
+  border-color: var(--card-border);
+  box-shadow: none;
+}
+.light:not(.mono-lite) .glass-card-hover:hover {
+  border-color: color-mix(in srgb, var(--cn-accent) 32%, transparent);
+  box-shadow: 0 6px 18px -10px rgb(var(--lt-ink) / 0.28);
+}
+
+/* 3) Активная кнопка рейла: заливка акцентом малой плотности и кромка. */
+.light:not(.mono-lite) .cn-nav-btn.active {
+  background: var(--cn-accent-dim);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cn-accent) 34%, transparent);
+}
+
+/* 4) Поля ввода: кромка чуть темнее фона, без внутренней тени. */
+.light:not(.mono-lite) .input-field {
+  border-color: rgb(var(--lt-ink) / 0.14);
+  box-shadow: none;
+}
+.light:not(.mono-lite) .input-field:focus {
+  border-color: color-mix(in srgb, var(--cn-accent) 55%, transparent);
+}
+
+/* 5) Скроллбар и выделение — нейтральный графит, а не сине-серый. */
+.light:not(.mono-lite) * { scrollbar-color: #c4c4c9 transparent; }
+.light:not(.mono-lite) *::-webkit-scrollbar-track { background: transparent; }
+.light:not(.mono-lite) *::-webkit-scrollbar-thumb { background: #c4c4c9; border-radius: 3px; }
+.light:not(.mono-lite) *::-webkit-scrollbar-thumb:hover { background: #a9a9b0; }
+.light:not(.mono-lite) ::selection {
+  background: color-mix(in srgb, var(--cn-accent) 18%, transparent);
+  color: #17171a;
+}
+
+/* 6) Дот-сетка рабочей среды. */
+.light:not(.mono-lite) .tzw-grid {
+  background-color: #fafafa;
+  background-image: radial-gradient(rgb(var(--lt-ink) / 0.10) 1px, transparent 1px);
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   Типографика чата
+   ════════════════════════════════════════════════════════════════════════
+
+   Имя автора сливалось с текстом сообщения: и то и другое было `text-sm`,
+   разница только в весе шрифта — на таком размере её почти не видно. Теперь
+   имя крупнее и заметно плотнее по насыщенности, а у текста увеличен
+   интерлиньяж, чтобы абзацы читались.
+
+   Размеры вынесены в переменные, а не прописаны классами Tailwind, потому что
+   их правит пользователь в «Настройки → TZ.Connect → Кастомизация чата».
+   Переменная меняется на корне документа один раз — без перерисовки тысяч
+   мемоизированных строк сообщений (см. lib/chatAppearance.ts). */
+:root {
+  --tz-chat-author-size: 15px;
+  --tz-chat-author-weight: 600;
+  --tz-chat-body-size: 14px;
+  --tz-chat-body-leading: 1.55;
+  --tz-chat-row-pad: 2px;
+  --tz-chat-max-width: none;
+}
+
+/* Ширина ленты и плотность.
+
+   Ограничение ширины стоит на самой строке, а не на контейнере списка: строки
+   и так блочные, а контейнер участвует в прокрутке и виртуализации — трогать
+   его рискованнее.
+
+   Отступ добавляется через padding, а не margin: вертикальные margin у строк
+   уже расставлены классами Tailwind (mt-1 / mt-3 в зависимости от группировки),
+   и переопределять их из этого файла значило бы спорить со специфичностью. */
+.tz-msg-row {
+  max-width: var(--tz-chat-max-width);
+  padding-block: var(--tz-chat-row-pad);
+}
+
+/* Личные сообщения — «пузыри» со своей раскладкой, ограничение ширины у них
+   своё, поэтому общее правило к ним не применяем. */
+.tz-dm-msg-row {
+  max-width: none;
+}
+
+/* Аватары в ленте можно выключить ради компактности. Колонка убирается
+   целиком, текст занимает освободившееся место. */
+:root[data-tz-chat-avatars="off"] .tz-msg-avatar {
+  display: none;
+}
+
+.tz-chat-author {
+  font-size: var(--tz-chat-author-size);
+  font-weight: var(--tz-chat-author-weight);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.tz-chat-body {
+  font-size: var(--tz-chat-body-size);
+  line-height: var(--tz-chat-body-leading);
+}
+
+/* ────────────────────────────────────────────────────────────────────────
+   FIX-EMOJI: холст эмодзи.
+
+   До этой правки в файле не было ни одного правила про эмодзи — всё держалось на
+   inline-атрибутах <img width height>. Этого мало сразу по трём причинам, и каждая
+   по отдельности даёт «кривой» глиф:
+
+   1. preflight Tailwind ставит `img { max-width: 100% }`. В узкой пилюле реакции
+      доступная ширина меньше холста, картинка сжимается по горизонтали, а высота
+      остаётся от атрибута — глиф приплюснут.
+   2. Пилюля набрана `text-xs`, то есть line-height 16px. Глиф 20px в такую строку не
+      помещается: вклад базовой линии срезает его сверху и снизу.
+   3. У строки сообщения включён `content-visibility: auto` (см. .tz-msg-row), а это
+      paint containment: всё, что вышло за рамку строки, обрезается по
+      `overflow-clip-margin`. Глиф, выпирающий из строки из-за пункта 2, попадал
+      ровно под эту обрезку.
+
+   Лечим в одном месте, а не в каждой пилюле: класс на самом глифе.
+   ────────────────────────────────────────────────────────────────────────── */
+.tz-emoji {
+  display: inline-block;
+  flex: 0 0 auto;
+  /* Против preflight: холст задаётся размером, а не шириной родителя. */
+  max-width: none;
+  max-height: none;
+  object-fit: contain;
+  /* Убирает вклад базовой линии: холст центрируется по строке целиком. */
+  vertical-align: middle;
+  line-height: 1;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Unicode-символ вне фирменного набора. Рисуется шрифтом, поэтому ему нужен свой
+   стек (font-emoji в tailwind.config) и та же коробка, что у картинки — иначе
+   соседние реакции стоят на разной высоте. */
+.tz-emoji-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol",
+    "Noto Color Emoji", "Android Emoji", "EmojiSymbols", sans-serif;
+  font-style: normal;
+  font-weight: 400;
+}
+
+/* Пилюля реакции. Класс ставится в MessageArea, DMMessageList и NewsPostCard —
+   раньше каждое из трёх мест задавало выравнивание само и по-своему.
+
+   `line-height: 1` здесь ключевой: он снимает пункт 2 из списка выше на уровне
+   контейнера, поэтому высоту пилюли задаёт холст глифа, а не наоборот. */
+.tz-reaction-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  line-height: 1;
+  /* Пилюля не должна схлопываться, когда реакций много и они переносятся. */
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.tz-reaction-pill > * {
+  line-height: 1;
+}
+
+/* Счётчик набран мельче глифа, и без явного выравнивания он «висит» сверху.
+   tabular-nums — чтобы пилюля не дёргалась по ширине при 9 → 10. */
+.tz-reaction-count {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+/* Ряд реакций внутри строки сообщения.
+
+   Строка обрезает выступающее (paint containment), а ряд реакций — последнее, что
+   в ней есть. Собственный отступ снизу гарантирует, что нижняя кромка пилюли
+   лежит внутри рамки строки и не срезается. */
+.tz-reaction-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding-bottom: 1px;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   PREMIUM-SKIN: своё оформление TZ.Connect для подписчиков Premium
+   ══════════════════════════════════════════════════════════════════════════
+
+   Значения переменных ставит lib/premiumSkin.ts на <html> в рантайме — в этом
+   файле лежат только правила и безопасные значения по умолчанию, при которых
+   ничего не меняется. Пока человек не включил кастомизацию, слой равен none,
+   и браузер просто не рисует лишнего фона.
+
+   Фон кладётся свойством background-image самого контейнера, а не отдельным
+   слоем-псевдоэлементом: в ленте сообщений уже выстроена своя лестница z-index
+   (шапка, панель ответа, тулбар при наведении), и новый слой неизбежно оказался
+   бы либо поверх сообщений, либо под фоном панели. Затемнение при этом идёт
+   первым слоем того же свойства — в CSS первый слой рисуется поверх остальных. */
+
+:root {
+  --tz-skin-chat-layer: none;
+  --tz-skin-chat-size: auto;
+  --tz-skin-chat-repeat: no-repeat;
+}
+
+/* Задний фон переписки: каналы сообщества и личные сообщения. */
+.tz-skin-chat {
+  background-image: var(--tz-skin-chat-layer);
+  background-size: var(--tz-skin-chat-size);
+  background-repeat: var(--tz-skin-chat-repeat);
+  background-position: center center;
+  background-attachment: local;
+}
+
+/* Свой шрифт интерфейса.
+
+   Селектор html[атрибут] body специфичнее, чем класс font-sans на body, поэтому
+   правило выигрывает без !important. Атрибут ставится только когда шрифт
+   действительно выбран: иначе пустая переменная перебила бы шрифт темы. */
+html[data-tz-skin-font="on"] body,
+html[data-tz-skin-font="on"] input,
+html[data-tz-skin-font="on"] textarea,
+html[data-tz-skin-font="on"] button,
+html[data-tz-skin-font="on"] select {
+  font-family: var(--tz-skin-font);
+}
+
+/* Моноширинные блоки кода остаются моноширинными: подменять шрифт в них —
+   значит ломать выравнивание, ради которого код и набирают моноширинным. */
+html[data-tz-skin-font="on"] code,
+html[data-tz-skin-font="on"] pre,
+html[data-tz-skin-font="on"] kbd {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+/* ═════════════════════════════════════════════════════════════════════
+   GROUP-SKIN: оформление сообщества
+   ═════════════════════════════════════════════════════════════════════
+
+   Значения ставит lib/groupTheme.ts на <html> в рантайме. Сами правила
+   включаются только атрибутом data-tz-group: переменные без атрибута ничего
+   не меняют, и выход из сообщества — это снятие одного атрибута.
+
+   Почему здесь !important, а в PREMIUM-SKIN его нет: два слоя правят одно и то же
+   свойство, и без явного приоритета победа зависела бы от порядка правил в
+   файле, а не от смысла. Внутри сообщества главнее сообщество; если админ
+   отключит приоритет, атрибут data-tz-group-priority станет off и личный скин
+   вернётся. */
+
+:root {
+  --tz-group-chat-layer: none;
+  --tz-group-chat-size: auto;
+  --tz-group-chat-repeat: no-repeat;
+  --tz-group-channels-layer: none;
+  --tz-group-channels-size: auto;
+  --tz-group-channels-repeat: no-repeat;
+  --tz-group-voice-layer: none;
+  --tz-group-voice-size: auto;
+  --tz-group-voice-repeat: no-repeat;
+  --tz-group-font-scale: 1;
+}
+
+/* Область переписки внутри сообщества. */
+html[data-tz-group="on"][data-tz-group-priority="on"] .tz-skin-chat {
+  background-image: var(--tz-group-chat-layer) !important;
+  background-size: var(--tz-group-chat-size) !important;
+  background-repeat: var(--tz-group-chat-repeat) !important;
+  background-position: center center;
+  background-attachment: local;
+}
+
+/* Текстовые каналы — боковая панель со списком каналов. */
+html[data-tz-group="on"][data-tz-group-priority="on"] .cn-sidebar {
+  background-image: var(--tz-group-channels-layer) !important;
+  background-size: var(--tz-group-channels-size) !important;
+  background-repeat: var(--tz-group-channels-repeat) !important;
+  background-position: center center;
+}
+
+/* Голосовые комнаты и панель звонка. */
+html[data-tz-group="on"][data-tz-group-priority="on"] .tz-group-voice {
+  background-image: var(--tz-group-voice-layer) !important;
+  background-size: var(--tz-group-voice-size) !important;
+  background-repeat: var(--tz-group-voice-repeat) !important;
+  background-position: center center;
+}
+
+/* Шрифт сообщества. Код остаётся моноширинным — иначе ломается выравнивание. */
+html[data-tz-group-font="on"] body,
+html[data-tz-group-font="on"] input,
+html[data-tz-group-font="on"] textarea,
+html[data-tz-group-font="on"] button,
+html[data-tz-group-font="on"] select {
+  font-family: var(--tz-group-font) !important;
+}
+
+html[data-tz-group-font="on"] code,
+html[data-tz-group-font="on"] pre,
+html[data-tz-group-font="on"] kbd {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace !important;
+}
+
+/* Масштаб текста сообщества: притрагиваем только ленту сообщений, а не всю
+   страницу: панели и модальные окна свёрстаны под базовый размер. */
+html[data-tz-group="on"] .tz-skin-chat {
+  font-size: calc(1rem * var(--tz-group-font-scale));
+}
+
+/* Анимированный баннер: градиент медленно плывёт. */
+@keyframes tz-group-banner-flow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.tz-group-banner-animated {
+  background-size: 220% 220%;
+  animation: tz-group-banner-flow 18s ease-in-out infinite;
+}
+
+/* Уважаем системную просьбу убрать анимацию. */
+@media (prefers-reduced-motion: reduce) {
+  .tz-group-banner-animated {
+    animation: none;
+    background-size: cover;
+  }
+}
+
+
+
+/* FIX-REACTPOP: окно выбора реакции держится внутри области чата.
+
+   Окно было жёстко прибито к правому краю бара действий (`right: 0`). В личных
+   сообщениях бар у своих сообщений стоит справа, а у собеседника — слева,
+   поэтому в половине случаев окно уезжало за границу переписки и было видно
+   лишь частично. Сторона привязки теперь зависит от стороны сообщения, а
+   размер ограничен вьюпортом — окно физически не может выйти за экран.
+
+   Плюс на время открытия снимается paint-containment строки: у `.tz-msg-row` стоит
+   `content-visibility: auto`, и всё, что выступает дальше запаса
+   `overflow-clip-margin`, обрезается — именно это срезало низ окна. */
+.tz-react-pop {
+  right: 0;
+  left: auto;
+  max-width: min(320px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow: visible;
+  overscroll-behavior: contain;
+}
+.tz-dm-peer .tz-react-pop {
+  left: 0;
+  right: auto;
+}
+.tz-msg-row:has(.tz-react-pop) {
+  content-visibility: visible;
+  contain: none;
+}
+
+/* Ряд готовых реакций под сообщением не должен выходить за край пузыря:
+   при переносе на вторую строку последняя пилюля попадала под обрезку. */
+.tz-dm-msg-row .tz-reaction-row {
+  max-width: 100%;
+  padding-bottom: 2px;
+}
+
+/* FIX-FWDBUF: пересланное сообщение выглядит иначе, чем своё.
+   Цветом различать нельзя: цвет в чате уже занят темой и состояниями
+   сообщения (не дошло, изменено, выделено). Остаётся шрифт — он же и
+   переживает копирование вида в тёмную/светлую тему. */
+.tz-fwd {
+  border-left: 2px solid color-mix(in srgb, currentColor 35%, transparent);
+  padding-left: 8px;
+}
+.tz-fwd-head {
+  font-size: 11px;
+  line-height: 1.3;
+  opacity: 0.65;
+  margin-bottom: 2px;
+}
+.tz-fwd-body {
+  font-family: Georgia, "Times New Roman", "Noto Serif", serif;
+  font-style: italic;
+  letter-spacing: 0.1px;
+}
+
+/* PERF-GPU: пока окно скрыто (свёрнуто, перекрыто, другая вкладка) — никакие
+   анимации не должны идти. В десктоп-оболочке Chromium не тормозит скрытое
+   окно сам (backgroundThrottling: false нужен накладке звонка), поэтому каждый
+   мерцающий элемент продолжал заказывать кадры видеокарте — отсюда постоянная
+   загрузка GPU в диспетчере задач. Состояние выставляет IdleAnimationGuard. */
+html[data-tz-idle] *,
+html[data-tz-idle] *::before,
+html[data-tz-idle] *::after {
+  animation-play-state: paused !important;
+  transition: none !important;
+}
+/* Размытие — самый дорогой для видеокарты эффект: слой с backdrop-filter
+   пересчитывается при любом изменении под ним. Скрытому окну он не нужен. */
+html[data-tz-idle] * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+/* PERF-GPU: системное «уменьшить движение» — бесконечные анимации выключены
+   совсем, а короткие переходы остаются: без них интерфейс теряет понятность. */
+html[data-tz-still] *,
+html[data-tz-still] *::before,
+html[data-tz-still] *::after {
+  animation-iteration-count: 1 !important;
+  animation-duration: 0.01ms !important;
+}
+
+/* LINK-PREVIEW: skeleton animation */
+@keyframes tz-skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: .35; }
+}
+.tz-skeleton {
+  background: #1a1d27;
+  animation: tz-skeleton-pulse 1.6s ease-in-out infinite;
+}
+
+/* Community rows are already windowed: avoid a second estimated-height layout. */
+.tz-community-message .tz-msg-row { content-visibility: visible; }
+
+/* Shared admin canvas. Scope only the page and its immediate content frame:
+   modal widths, table scrolling and inner form grids keep their own layout. */
+.admin-workspace {
+  min-width: 0;
+  min-height: 100vh;
+  background: var(--background);
+  color: var(--foreground);
+}
+.admin-workspace > :is(main, div):not(.fixed):not(.sticky) {
+  padding-inline: 16px;
+  padding-top: 32px;
+  background-color: transparent;
+}
+.admin-workspace > :is(main, div)[class*="max-w-"]:not(.fixed):not(.sticky) {
+  max-width: 1184px;
+  margin-inline: auto;
+}
+.admin-workspace > :is(main, div) > :is(main, div)[class*="max-w-"]:not(.fixed):not(.sticky) {
+  max-width: 1152px;
+  margin-inline: auto;
+}
+.admin-workspace h1 {
+  font-size: clamp(1.5rem, 3vw, 1.875rem);
+  line-height: 1.25;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 767px) {
+  .admin-workspace > :is(main, div):not(.fixed):not(.sticky) {
+    padding-inline: 12px;
+    padding-bottom: 112px;
+  }
+}
+
+/* Native fullscreen must not keep the chat-column inline dimensions. */
+.fullscreen-surface:fullscreen {
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  max-width: none !important;
+  max-height: none !important;
+  border-radius: 0 !important;
+}
+
+/* LINK-PREVIEW: safe external metadata, shared by DM and channels. */
+.link-preview-card{--link-accent:#63cdd5;margin-top:8px;max-width:440px;overflow:hidden;border:1px solid var(--cn-border,#d5dae2);border-top:3px solid var(--link-accent);border-radius:12px;background:var(--cn-card,var(--background));color:var(--cn-text,var(--foreground))}
+.link-preview-content{display:block;color:inherit;text-decoration:none!important}.link-preview-content:hover{background:color-mix(in srgb,var(--link-accent) 5%,transparent)}
+.link-preview-media{aspect-ratio:1.91;max-height:230px;overflow:hidden;background:color-mix(in srgb,var(--link-accent) 12%,transparent)}.link-preview-media img{width:100%;height:100%;object-fit:cover}
+.link-preview-copy{padding:12px 14px;min-width:0}.link-preview-domain{display:flex;align-items:center;gap:7px;min-width:0;font-size:11px;color:var(--cn-text-dim,#7c8999)}.link-preview-domain>span:not(:last-child){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.link-preview-domain img{width:18px;height:18px;object-fit:contain;border-radius:4px;flex-shrink:0}.link-preview-monogram{display:grid;place-items:center;width:18px;height:18px;border-radius:5px;background:color-mix(in srgb,var(--link-accent) 20%,transparent);font-size:11px;font-weight:700}
+.link-preview-title{font-size:14px;font-weight:650;line-height:1.45;margin-top:7px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}.link-preview-description{font-size:12px;line-height:1.5;margin:5px 0 0;color:var(--cn-text-dim,#7c8999);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.link-preview-content.is-compact{display:flex;align-items:center}.is-compact .link-preview-media{width:72px;height:72px;aspect-ratio:auto;margin:10px 0 10px 10px;border-radius:8px;flex-shrink:0}.is-compact .link-preview-copy{flex:1}.is-compact .link-preview-description{-webkit-line-clamp:1}
+.link-preview-skeleton{margin-top:8px;height:72px;max-width:440px;border:1px solid var(--cn-border,#d5dae2);border-radius:12px;background:var(--cn-card,var(--background));opacity:.6}
+.link-preview-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;max-width:440px;margin-top:4px;font-size:11px;color:var(--cn-text-dim,#7c8999)}.link-preview-actions button,.link-preview-actions summary,.link-preview-restore{min-height:32px;cursor:pointer}.link-preview-actions button:hover,.link-preview-draft button:hover{text-decoration:underline}.link-preview-actions details button{display:block;border:1px solid var(--cn-border,#d5dae2);padding:6px 10px;border-radius:8px}.link-preview-actions button:disabled{opacity:.5;cursor:wait}
+.link-preview-draft{margin:6px 4px;padding:9px 11px;max-width:480px;border-left:3px solid #7c3aed;border-radius:9px;background:rgba(124,58,237,.06);font-size:11px}.dark .link-preview-draft{border-color:#63e4ef;background:rgba(99,228,239,.05)}.link-preview-draft button{min-height:32px;color:#7c3aed;font-weight:600}.dark .link-preview-draft button{color:#63e4ef}.link-preview-draft .link-preview-card{margin-top:4px}.link-preview-restore{font-size:11px;color:var(--cn-text-dim,#7c8999)}
+.link-preview-actions button:focus-visible,.link-preview-actions summary:focus-visible,.link-preview-draft button:focus-visible,.link-preview-content:focus-visible{outline:2px solid #7c3aed;outline-offset:3px}.dark :is(.link-preview-actions button,.link-preview-actions summary,.link-preview-draft button,.link-preview-content):focus-visible{outline-color:#63e4ef}
+
+/* ADMIN-SYSTEM: one scoped design system for all 11 system destinations and dialogs.
+   No API/permission/PM2 behavior is changed by these presentation primitives. */
+.admin-workspace>.system-admin{max-width:none!important;margin:0!important;padding:0!important}
+.system-admin{--admin-surface:#fff;--admin-field:#f9fafb;--admin-line:#e1e4ea;--admin-muted:#647084;--admin-accent:#7c3aed;min-height:100vh;background:var(--background);color:var(--foreground)}
+.dark .system-admin{--admin-surface:#1b2027;--admin-field:#14191f;--admin-line:#343d48;--admin-muted:#a1adba;--admin-accent:#63e4ef}
+.system-admin-nav{max-width:1152px;margin:auto;padding:24px 24px 18px;display:flex;align-items:center;justify-content:space-between;gap:18px;border-bottom:1px solid var(--admin-line)}
+.system-admin-mark{display:grid;place-items:center;flex-shrink:0;width:40px;height:40px;border-radius:12px;border:1px solid color-mix(in srgb,var(--admin-accent) 30%,transparent);background:color-mix(in srgb,var(--admin-accent) 10%,transparent);color:var(--admin-accent);font-weight:700;font-size:13px}.system-admin-back{font-size:12px;color:var(--admin-muted)}.system-admin-nav p{margin:2px 0 0;font-weight:650;font-size:14px}
+.system-admin-section{max-width:300px;min-width:0}.system-admin-section select{width:100%;font-size:12px}
+.system-admin-content{max-width:1152px;margin:auto;padding:24px 24px 100px;min-width:0}.system-admin-content>:is(main,section,div){max-width:100%;margin-inline:auto;padding:0!important;min-height:0!important;background:transparent!important}.system-admin-content>:is(main,section,div)>div[class*="max-w-"]{max-width:100%;margin-inline:auto}
+.system-admin h1{font-size:clamp(1.5rem,3vw,1.875rem);line-height:1.25;font-weight:700;letter-spacing:-.035em;margin-bottom:12px}.system-admin h2{line-height:1.35;letter-spacing:-.02em}.system-admin-content>section>a[href="/admin"]:first-child{display:none}
+.system-admin .admin-card{background:var(--admin-surface);border-color:var(--admin-line);border-radius:14px;padding:20px}
+.system-admin :is(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]),select,textarea){background-color:var(--admin-field);border:1px solid var(--admin-line);border-radius:10px;min-height:42px;color:var(--foreground);max-width:100%;outline:none}.system-admin :is(input,select,textarea):focus-visible{border-color:var(--admin-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--admin-accent) 14%,transparent)}
+.system-admin :is(input[type="checkbox"],input[type="radio"]){accent-color:var(--admin-accent)}
+.system-admin button{transition:background-color .15s,border-color .15s,box-shadow .15s}.system-admin button:focus-visible,.system-admin a:focus-visible,.system-admin summary:focus-visible{outline:2px solid var(--admin-accent);outline-offset:3px}.system-admin button:disabled{opacity:.5;cursor:not-allowed}
+.system-admin .admin-primary{border-radius:10px;background:#7c3aed;color:white;min-height:42px;font-size:13px;font-weight:600;padding:10px 16px;border:1px solid transparent}.dark .system-admin .admin-primary{background:#63e4ef;color:#10272b}.system-admin .admin-primary:hover:not(:disabled){filter:brightness(1.06)}
+.system-admin details{border-color:var(--admin-line);border-radius:12px}.system-admin summary{cursor:pointer;min-height:36px}.system-admin :is(table,pre,code){max-width:100%}.system-admin pre{overflow:auto;border-radius:10px}.system-admin :is(.text-gray-400,.text-neutral-500){color:var(--admin-muted)}
+/* Legacy modal colors now follow the same theme, including nested service editors. */
+.system-admin [role="dialog"]{color:var(--foreground)}
+@media(max-width:640px){.system-admin-nav{padding:18px 14px;align-items:flex-start;flex-direction:column;gap:12px}.system-admin-section{max-width:none;width:100%}.system-admin-content{padding:20px 14px 112px}.system-admin .admin-card{padding:15px}.system-admin-content .grid{min-width:0}}
+.system-admin .admin-metrics-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}.system-admin .admin-metric{min-width:0;background:var(--admin-field);border:1px solid var(--admin-line);border-radius:10px;padding:13px}.system-admin .admin-metric>span{display:block;font-size:11px;color:var(--admin-muted)}.system-admin .admin-metric strong{display:block;font-size:22px;line-height:1.3;margin-top:7px}.system-admin .admin-metric small{color:var(--admin-muted);font-size:11px}.system-admin progress{display:block;height:4px;width:100%;margin-top:10px;border:0;border-radius:99px;overflow:hidden;accent-color:var(--admin-accent)}.system-admin progress::-webkit-progress-bar{background:var(--admin-line)}.system-admin progress::-webkit-progress-value{background:var(--admin-accent)}.system-admin .admin-section-links{display:flex;flex-wrap:wrap;gap:8px}.system-admin .admin-section-links a{padding:8px 12px;border-radius:9px;font-size:12px;color:var(--admin-accent);background:color-mix(in srgb,var(--admin-accent) 8%,transparent)}
+@media(max-width:440px){.system-admin .admin-metrics-grid{grid-template-columns:1fr}.system-admin .admin-metric strong{font-size:20px}}
+
+.system-admin-content a[href="/admin"]{display:none}.system-admin-content>a{margin-right:12px}
+.admin-help-button{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;border:1px solid currentColor;font-size:11px;color:var(--admin-muted,#7c8999);background:transparent}
+.admin-help-popover{position:fixed;z-index:99999;display:block;max-height:140px;overflow:auto;padding:12px 14px;border:1px solid var(--card-border);border-radius:10px;background:var(--card-bg);color:var(--foreground);font-size:12px;font-weight:400;line-height:1.6;box-shadow:0 8px 25px #0002;pointer-events:auto}
+
+/* REACTIONS-V2: local SVG artwork, one picker and one reaction shell. */
+.tz-modern-reaction {
+  min-width: 54px; min-height: 38px; padding: 5px 10px; gap: 6px;
+  border-radius: 999px; border: 1px solid var(--cn-border, #d7dfeb);
+  background: var(--cn-accent-dim, #f2f4f8); color: #637088;
+  font-size: 12px; font-weight: 500; cursor: default;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+button.tz-modern-reaction { cursor: pointer; }
+button.tz-modern-reaction:hover { background: #ede9f7; border-color: #c0acdF; }
+.tz-modern-reaction.is-selected { color: #7745c8; background: #f0eaff; border-color: #aa88eb; }
+button.tz-modern-reaction:active { transform: scale(.96); }
+button.tz-modern-reaction:focus-visible { outline: 2px solid #9866ed; outline-offset: 2px; }
+.dark .tz-modern-reaction { color: #b4c1d1; background: #1a2531; border-color: #304052; }
+.dark button.tz-modern-reaction:hover { background: #233442; border-color: #4b6979; }
+.dark .tz-modern-reaction.is-selected { color: #9aebee; background: #19383f; border-color: #51cbd6; }
+.dark button.tz-modern-reaction:focus-visible { outline-color: #60d9e2; }
+.tz-emoji-picker {
+  width: 304px; max-width: calc(100vw - 24px); border: 1px solid var(--cn-border, #d7dfeb);
+  background: var(--cn-sidebar, #fff); color: var(--cn-text, #26354a);
+  border-radius: 18px; padding: 14px; box-shadow: 0 16px 48px #11182726;
+  display: flex; flex-direction: column; max-height: calc(100dvh - 24px); overflow: hidden;
+}
+.dark .tz-emoji-picker { color: #e4ecf5; box-shadow: 0 16px 48px #0005; }
+.tz-emoji-picker-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+.tz-emoji-picker-heading > span { font-size: 10px; color: var(--cn-muted, #637088); letter-spacing: .06em; }
+.tz-emoji-search { display: flex; align-items: center; gap: 8px; margin: 12px 0 8px; padding: 0 10px; border: 1px solid var(--cn-border, #d7dfeb); border-radius: 11px; color: var(--cn-muted, #637088); }
+.tz-emoji-search:focus-within { outline: 2px solid #9866ed; outline-offset: 1px; }
+.dark .tz-emoji-search:focus-within { outline-color: #60d9e2; }
+.tz-emoji-search input { min-width: 0; width: 100%; min-height: 40px; background: transparent; color: var(--cn-text, #26354a); font-size: 13px; border: 0; outline: none; box-shadow: none; padding: 0; }
+.tz-emoji-tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 8px; }
+.tz-emoji-tabs button { width: auto; height: auto; display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 5px 9px; border-radius: 9px; font-size: 11px; color: var(--cn-muted, #637088); border: 1px solid transparent; }
+.tz-emoji-tabs button[aria-pressed="true"] { color: #7745c8; background: #f0eaff; }
+.dark .tz-emoji-tabs button[aria-pressed="true"] { color: #8ce5eb; background: #19383f; }
+.tz-emoji-picker-results { min-height: 0; max-height: min(320px, 45dvh); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.tz-emoji-picker-compact .tz-emoji-picker-results { min-height: 0; max-height: min(240px, 40dvh); }
+.tz-emoji-picker-results h3 { margin: 10px 2px 8px; color: var(--cn-muted, #637088); font-size: 10px; font-weight: 600; letter-spacing: .06em; }
+.tz-emoji-choice-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.tz-emoji-choice-grid button {
+  display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px;
+  border: 1px solid transparent; border-radius: 11px; background: #f2f4f8; padding: 2px;
+  transition: background-color 140ms ease, transform 140ms ease; line-height: 1;
+}
+.dark .tz-emoji-choice-grid button { background: #1b2835; }
+.tz-emoji-choice-grid button:hover { background: #ede5ff; }
+.dark .tz-emoji-choice-grid button:hover { background: #23444b; }
+.tz-emoji-choice-grid button:active { transform: scale(.94); }
+.tz-emoji-choice-grid button:focus-visible, .tz-emoji-tabs button:focus-visible, .tz-emoji-clear:focus-visible { outline: 2px solid #9866ed; outline-offset: -2px; }
+.dark .tz-emoji-choice-grid button:focus-visible, .dark .tz-emoji-tabs button:focus-visible, .dark .tz-emoji-clear:focus-visible { outline-color: #60d9e2; }
+.tz-emoji-empty { padding: 22px 6px; font-size: 12px; line-height: 1.6; color: var(--cn-muted, #637088); }
+.tz-emoji-clear { width: auto; height: auto; flex-shrink: 0; min-height: 36px; font-size: 11px; padding: 8px 2px 0; color: var(--cn-muted, #637088); }
+@media (pointer: coarse) { .tz-modern-reaction, .tz-emoji-tabs button, .tz-emoji-clear { width: auto; height: auto; flex-shrink: 0; min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) {
+  .tz-modern-reaction, .tz-emoji-choice-grid button { transition: none; }
+  button.tz-modern-reaction:active, .tz-emoji-choice-grid button:active { transform: none; }
+}
+
+.tz-emoji-search input::placeholder { color: var(--cn-muted, #637088); opacity: 1; }
+
+/* Android-only header title; the web mobile header keeps its existing layout. */
+.tz-android-header-title { display: none; }
+.tz-android .tz-android-header-title { display: block; }
+.tz-android .tz-community-list-heading { display: none; }
+
+/* Discrete microinteractions: no idle timers, no background animation. */
+.tz-check-mark { stroke-dasharray: 20; stroke-dashoffset: 20; }
+input:checked + .tz-check-box .tz-check-mark { stroke-dashoffset: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .tz-micro-enter { animation: tz-micro-enter 180ms ease-out both; }
+  .tz-list-enter { animation: tz-list-enter 160ms ease-out both; }
+  .tz-check-mark { transition: stroke-dashoffset 180ms ease-out; }
+  .tz-check-box { transition: background-color 160ms, border-color 160ms, transform 180ms cubic-bezier(.2,1.4,.4,1); }
+  input:checked + .tz-check-box { transform: scale(1.08); }
+  .tz-segment-thumb { transition: transform 240ms cubic-bezier(.2,1.2,.3,1); }
+  .tz-code-slot { transition: border-color 160ms, box-shadow 160ms, transform 160ms; }
+  .tz-code-slot[data-filled="true"] { transform: translateY(-1px); }
+  .tz-code-slot:focus { transform: translateY(-2px); }
+  .tz-status-mark { animation: tz-micro-enter 180ms ease-out both; }
+}
+@keyframes tz-micro-enter { from { opacity: 0; transform: translateY(4px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes tz-list-enter { from { opacity: 0; transform: translateX(-3px); } to { opacity: 1; transform: translateX(0); } }

@@ -1,0 +1,2046 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  linkPreviewPreferences    ChatLinkPreviewHidden[]
+  contactAddress            String?                      @db.VarChar(500)
+  city                      String?
+  id                        String                       @id @default(cuid())
+  email                     String                       @unique
+  username                  String                       @unique
+  name                      String
+  password                  String
+  avatar                    String?
+  role                      String                       @default("USER")
+  emailVerified             Boolean                      @default(false)
+  /// FIX-SEC: момент последней смены пароля. Сессия живёт в подписанном cookie,
+  /// а не в базе, поэтому только эта отметка позволяет обесценить ранее выданные
+  /// токены: при расхождении с токеном сессия считается завершённой (lib/auth.ts).
+  passwordChangedAt         DateTime?
+  banned                    Boolean                      @default(false)
+  banReason                 String?
+  bannedUntil               DateTime?
+  /// FIX-KEEP-CONTENT: аккаунт не удаляется физически, иначе каскад onDelete: Cascade
+  /// уносит созданные им каналы, новости, задачи, статьи, опросы и сообщения.
+  /// Вместо удаления профиль обезличивается (lib/deletedUser.ts), а вход по нему
+  /// закрывается по этому флагу (lib/auth.ts).
+  isDeleted                 Boolean                      @default(false)
+  deletedAt                 DateTime?
+  /// FIX-VAULTPW: пароль «Сейфа» в личных сообщениях. Хранится только
+  /// bcrypt-хеш; пустое значение = пароль ещё не задан, и при первом
+  /// входе человека просят его придумать.
+  vaultPasswordHash         String?
+  bio                       String?                      @db.VarChar(200)
+  socialLinks               String?                      @db.Text
+  customStatus              String?                      @db.VarChar(100)
+  statusEmoji               String?                      @db.VarChar(10)
+  statusType                String?                      @default("online") @db.VarChar(20)
+  activityEnabled           Boolean                      @default(false) // FIX-ACT: чекбокс «Показывать мою активность»
+  activityStatus            String?                      @db.VarChar(80) // FIX-ACT: «Слушает музыку в Spotify» (от десктопа)
+  activityUpdatedAt         DateTime? // FIX-ACT: свежесть активности (TTL на чтении)
+  privacyOnline             String                       @default("everyone")
+  privacyFriends            String                       @default("everyone")
+  privacyEmail              Boolean                      @default(false)
+  notifySound               Boolean                      @default(true)
+  notifyPush                Boolean                      @default(true)
+  /// Письма по обращениям через тот же почтовый сервис, что рассылает коды
+  /// входа. Клиенту — об ответе и смене состояния его заявки, администратору и
+  /// редактору — о новых заявках. По умолчанию включено: письмо приходит либо по
+  /// обращению, которое человек сам начал, либо по работе, которая ему поручена.
+  notifyEmail               Boolean                      @default(true)
+  mutedGroups               String?                      @db.Text
+  mutedChannels             String?                      @db.Text
+  messages                  Message[]
+  channelMembers            ChannelMember[]
+  groupMembers              GroupMember[]
+  ownedGroups               Group[]                      @relation("GroupOwner")
+  groupBans                 GroupBan[]                   @relation("GroupBanUser")
+  groupBansIssued           GroupBan[]                   @relation("GroupBanIssuer")
+  reportsFiled              GroupReport[]                @relation("GroupReportReporter")
+  reportsAgainst            GroupReport[]                @relation("GroupReportTarget")
+  reportsHandled            GroupReport[]                @relation("GroupReportHandler")
+  ignoring                  UserIgnore[]                 @relation("UserIgnoreOwner")
+  ignoredBy                 UserIgnore[]                 @relation("UserIgnoreTarget")
+  identities                UserIdentity[]
+  invitesCreated            Invite[]
+
+  friendsSent               Friendship[]                 @relation("FriendshipSender")
+  friendsReceived           Friendship[]                 @relation("FriendshipReceiver")
+
+  reactions                 Reaction[]
+  badges                    UserBadge[]
+  sessions                  UserSession[]
+  dmConversations1          DirectConversation[]         @relation("DMUser1")
+  dmConversations2          DirectConversation[]         @relation("DMUser2")
+  /// BUSINESS-PAY: счета, выставленные этим сотрудником, и загруженные им договоры.
+
+  directMessages         DirectMessage[]
+  directMessageReactions DirectMessageReaction[]
+  notifications          Notification[]
+  /// Уведомления, возникшие ИЗ-ЗА этого человека. Каскад: удалили аккаунт —
+  /// исчезли и уведомления о нём, а не остались текстом без хозяина.
+  notificationsCaused    Notification[]              @relation("NotificationActor")
+  onboardingApplications OnboardingApplication[]     @relation("OnboardingApplicant")
+  onboardingInvites      OnboardingInvite[]
+  pushDevices            PushDevice[]
+  onboardingReviews      OnboardingApplication[]     @relation("OnboardingReviewer")
+  calendarSubscriptions  CalendarEventSubscription[] @relation("CalendarSubscriptions")
+  workspaceState         WorkspaceState?
+  /// REMIND: напоминания, поставленные на карточках рабочей среды.
+  cardReminders          CardReminder[]
+  /// NEWSPOST: посты ленты новостей, которые человек уже просмотрел.
+  postViews              PostView[]
+  // FIX-DM: персональные настройки ЛС (ЧС / голосовые / автоответ)
+  dmSettingsOwned        DmUserSetting[]             @relation("DmSettingOwner")
+  dmSettingsTargeted     DmUserSetting[]             @relation("DmSettingTarget")
+  groupLayout            GroupLayout?
+  dmFolderLayouts        DmFolderLayout[]
+  channelMutes           ChannelMute[]
+  polls                  Poll[]                      @relation("UserPolls")
+  pollVotes              PollVote[]
+  tasksCreated           ChannelTask[]               @relation("TaskCreator")
+  tasksAssigned          ChannelTask[]               @relation("TaskAssignee")
+  tasksClosed            ChannelTask[]               @relation("TaskClosedBy")
+  taskComments           TaskComment[]
+  taskAttachments        TaskAttachment[]            @relation("UserTaskAttachments")
+  messageReads           MessageRead[]
+  scheduledMsgs          ScheduledMessage[]
+  qaThreads              QAThread[]
+  feedback               Feedback[]
+  wikiArticles           WikiArticle[]               @relation("WikiAuthor")
+  qaAnswers              QAAnswer[]
+  qaVotes                QAVote[]
+  wikiRevisions          WikiRevision[]              @relation("WikiEditor")
+  calendarEvents         CalendarEvent[]             @relation("UserCalendarEvents")
+  workspaceFiles         WorkspaceFile[]             @relation("UserWorkspaceFiles")
+  avatarGlowEnabled      Boolean                     @default(false)
+  avatarGlowColors       String?
+  profileBanner          String?                     @db.Text
+  e2eePublicKey          String?                     @db.Text
+
+  showOnline             Boolean                     @default(true)
+  tosAccepted            Boolean                     @default(false)
+  lastSeen               DateTime?
+  usernameChangedAt      DateTime?
+
+
+
+
+
+
+  /// PROFILE-WALL: личная страница — свои записи, комментарии, просмотры и подписки.
+  wallPosts             WallPost[]            @relation("WallAuthor") // PROFILE-WALL
+  wallComments          WallComment[]         @relation("WallCommentAuthor") // PROFILE-WALL
+  wallViews             WallPostView[]        @relation("WallViewer") // PROFILE-WALL
+  following             Follow[]              @relation("FollowFollower") // PROFILE-WALL
+  followers             Follow[]              @relation("FollowTarget") // PROFILE-WALL
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime              @updatedAt
+
+  @@index([email])
+  @@index([username])
+  // Keeps feedback admin lookup indexed as the user base grows.
+  @@index([role, isDeleted])
+}
+
+model VerificationCode {
+  id          String       @id @default(cuid())
+  email       String
+  code        String
+  type        String       @default("register")
+  expiresAt   DateTime
+  used        Boolean      @default(false)
+  sendStatus  String       @default("pending") // pending | sent | failed
+  sendError   String?      @db.Text
+  createdAt   DateTime     @default(now())
+  mailMessage MailMessage?
+
+  @@index([email, code])
+  @@index([email, sendStatus, createdAt])
+}
+
+model Group {
+  id                     String                  @id @default(cuid())
+  name                   String
+  icon                   String?
+  description            String                  @default("")
+  rules                  String                  @default("") @db.Text
+  sectionsEnabled        Boolean                 @default(false)
+  ownerId                String
+  owner                  User                    @relation("GroupOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  channels               Channel[]
+  members                GroupMember[]
+  invites                Invite[]
+  roles                  GroupRole[]
+  bans                   GroupBan[]
+  reports                GroupReport[]
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
+  banner                 String?                 @db.Text
+  /// GROUP-SKIN: оформление сообщества (JSON, см. lib/groupTheme.ts)
+  theme                  String                  @default("") @db.Text
+  requireRules           Boolean                 @default(false)
+  /// NEW: пауза группы (��скелетирование»): контент виден только OWNER/ADMIN
+  paused                 Boolean                 @default(false)
+  auditEntries           GroupAuditEntry[]
+  onboardingForm         OnboardingForm?
+  onboardingApplications OnboardingApplication[]
+  emojis                 GroupEmoji[]
+  censorWords            GroupCensorWord[]
+  censorHits             CensorHit[]
+  coordinationCases      CoordinationCase[]
+}
+
+// A user banned from a specific group: removed from the member list and
+// blocked from re-joining through invites until the ban is lifted.
+model GroupBan {
+  id         String   @id @default(cuid())
+  groupId    String
+  userId     String
+  reason     String?  @db.VarChar(300)
+  bannedById String
+  group      Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user       User     @relation("GroupBanUser", fields: [userId], references: [id], onDelete: Cascade)
+  bannedBy   User     @relation("GroupBanIssuer", fields: [bannedById], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([groupId, userId])
+  @@index([userId])
+}
+
+/// MODERATION: жалоба участника на сообщение или на человека.
+///
+/// Единственная мера, доступная обычному участнику помимо игнора: игнор
+/// прячет собеседника от него одного, жалоба зовёт модератора. Без неё
+/// «обычный участник может только игнорировать» означало бы, что позвать на
+/// помощь нельзя вообще.
+///
+/// `excerpt` — копия текста на момент жалобы. Она нужна именно потому, что
+/// нарушитель удаляет своё сообщение первым: без снимка модератор открыл бы
+/// пустую карточку и не понял, о чём речь.
+model GroupReport {
+  id          String    @id @default(cuid())
+  groupId     String
+  reporterId  String
+  targetId    String
+  /// Сообщение, если жаловались на него. Внешнего ключа на Message нет
+  /// намеренно: сообщение удалят, а жалоба должна пережить удаление.
+  messageId   String?
+  channelId   String?
+  excerpt     String?   @db.VarChar(300)
+  reason      String    @db.VarChar(300)
+  /// OPEN | RESOLVED | DISMISSED
+  status      String    @default("OPEN")
+  handledById String?
+  handledAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  group     Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  reporter  User  @relation("GroupReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  target    User  @relation("GroupReportTarget", fields: [targetId], references: [id], onDelete: Cascade)
+  handledBy User? @relation("GroupReportHandler", fields: [handledById], references: [id], onDelete: SetNull)
+
+  /// Одна жалоба на одно сообщение от одного человека — иначе кнопка
+  /// превращается в способ завалить модератора одинаковыми карточками.
+  @@unique([groupId, reporterId, messageId])
+  @@index([groupId, status, createdAt])
+  @@index([targetId])
+}
+
+/// MODERATION: персональный игнор. Раньше список жил в localStorage вкладки —
+/// терялся при смене устройства и при очистке браузера. Теперь он привязан к
+/// учётной записи.
+model UserIgnore {
+  id        String   @id @default(cuid())
+  userId    String
+  ignoredId String
+  createdAt DateTime @default(now())
+
+  user    User @relation("UserIgnoreOwner", fields: [userId], references: [id], onDelete: Cascade)
+  ignored User @relation("UserIgnoreTarget", fields: [ignoredId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, ignoredId])
+  @@index([ignoredId])
+}
+
+model GroupMember {
+  mutedUntil    DateTime?
+  muteReason    String?           @db.VarChar(300)
+  guidedUntil   DateTime? @db.Timestamptz(6) // When role=GUIDE, the expiry datetime. Past = treated as MEMBER.
+  id            String            @id @default(cuid())
+  userId        String
+  groupId       String
+  role          String            @default("MEMBER")
+  rulesAccepted Boolean           @default(false)
+  sortOrder     Int               @default(0)
+  muted         Boolean           @default(false)
+  /// «Общественность»: накопленное время в голосовых каналах группы (секунды).
+  voiceSeconds  Int               @default(0)
+  /// «Профиль сервера»: имя, аватар и фон мини-профиля, свои для этой группы.
+  /// Пусто — берётся глобальный профиль пользователя.
+  displayName   String?           @db.VarChar(50)
+  avatar        String?           @db.Text
+  profileBanner String?           @db.Text
+  user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  group         Group             @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  tags          GroupMemberRole[]
+  joinedAt      DateTime          @default(now())
+
+  @@unique([userId, groupId])
+  // Составной уникальный ключ начинается с userId, поэтому выборкам вида
+  // «все участники сообщества» он не помогает — а их много: список участников,
+  // упоминание @everyone, рассылки, подсчёты, удаление сообщества.
+  @@index([groupId])
+}
+
+model Invite {
+  id        String    @id @default(cuid())
+  code      String    @unique
+  groupId   String
+  createdBy String
+  maxUses   Int       @default(0)
+  uses      Int       @default(0)
+  expiresAt DateTime?
+  group     Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  creator   User      @relation(fields: [createdBy], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+}
+
+model Channel {
+  id           String  @id @default(cuid())
+  name         String
+  type         String  @default("TEXT")
+  icon         String?
+  groupId      String
+  isRestricted Boolean @default(false)
+  postAccess   String  @default("ALL")
+  // FIX-NEWSACL: кто может ЧИТАТЬ канал — ALL (все участники), MOD
+  // (модераторы и выше) или ADMIN (владелец и администраторы). Дополняет
+  // postAccess, который отвечает за право публиковать.
+  readAccess   String  @default("ALL")
+  // FIX-QAACL: кто может ЗАДАВАТЬ вопросы и кто может ОТВЕЧАТЬ в разделе
+  // «Вопросы-ответы». ALL | MOD | ADMIN | ROLES. ROLES — участники с тегами из
+  // allowedRoles соответствующего scope (ASK / ANSWER).
+  askAccess    String  @default("ALL")
+  answerAccess String  @default("ALL")
+  hidden       Boolean @default(false)
+  slowmode     Int     @default(0)
+  // Retained from the existing voice-channel migration; voice settings stay schema-backed.
+  noRecord     Boolean @default(false)
+  voiceLimit   Int?
+
+  parentId         String?
+  channelGroupType String?
+  sortOrder        Int                    @default(0)
+  parent           Channel?               @relation("ChannelTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children         Channel[]              @relation("ChannelTree")
+  group            Group                  @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  members          ChannelMember[]
+  messages         Message[]
+  polls            Poll[]
+  tasks            ChannelTask[]
+  allowedRoles     ChannelRoleAccess[]
+  mutes            ChannelMute[]
+  scheduledMsgs    ScheduledMessage[]
+  qaThreads        QAThread[]
+  wikiArticles     WikiArticle[]
+  wikiCollections  WikiCollection[] // FIX-WIKI: полки базы знаний
+  calendarEvents   CalendarEvent[]
+  workspaceFiles   WorkspaceFile[]
+  workspaceState   ChannelWorkspaceState? // GROUP-WORKSPACE: совместные холсты модуля CANVAS
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+  rolePowers       ChannelRolePower[]
+
+  @@index([groupId])
+  @@index([parentId])
+}
+
+model ChannelMember {
+  id        String   @id @default(cuid())
+  userId    String
+  channelId String
+  role      String   @default("MEMBER")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channel   Channel  @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  joinedAt  DateTime @default(now())
+  lastRead  DateTime @default(now())
+
+  @@unique([userId, channelId])
+  // Счётчик участников канала считается для каждого канала при открытии
+  // сообщества; по одному userId-ключу это перебор таблицы.
+  @@index([channelId])
+}
+
+model Message {
+  previewSuppressed Boolean       @default(false)
+  id                String        @id @default(cuid())
+  content           String
+  userId            String
+  channelId         String
+  edited            Boolean       @default(false)
+  editedAt          DateTime?
+  deleted           Boolean       @default(false)
+  pinned            Boolean       @default(false)
+  pinnedBy          String?
+  pinnedAt          DateTime?
+  replyToId         String?
+  replyQuote        String?       @db.Text
+  replyTo           Message?      @relation("MessageReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies           Message[]     @relation("MessageReplies")
+  threadId          String?
+  threadParent      Message?      @relation("MessageThreads", fields: [threadId], references: [id], onDelete: SetNull)
+  threadReplies     Message[]     @relation("MessageThreads")
+  threadCount       Int           @default(0)
+  attachments       String?
+  mentions          String?       @db.Text
+  reactions         Reaction[]
+  reads             MessageRead[]
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channel           Channel       @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  createdAt         DateTime      @default(now())
+
+  /// NEWSPOST: поля ленты новостей.
+  ///
+  /// Пост — это то же самое сообщение. Отдельная таблица дала бы вторую копию
+  /// всего, что у сообщения уже есть и что посту нужно один в один: вложения,
+  /// реакции, закрепление, отметка о правке, ветка обсуждения (она же —
+  /// комментарии). Пришлось бы дублировать и код вокруг: загрузку файлов,
+  /// удаление автором, права модерации. Любая починка в одном месте не
+  /// доезжала бы во второе.
+  ///
+  /// Поэтому поля необязательные и осмысленны только в канале type=NEWS: в
+  /// обычной переписке они остаются пустыми и ни на что не влияют.
+
+  /// Заголовок поста. Пусто — карточка показывает один текст.
+  title          String?    @db.VarChar(200)
+  /// Обложка карточки — путь внутри хранилища (/uploads/...). Чужой адрес сюда
+  /// не попадает (см. sanitizePostCover): иначе лента стала бы способом
+  /// подгружать картинку с чужого сервера и отдавать ему адреса читателей.
+  cover          String?    @db.VarChar(400)
+  /// Просмотры. Число хранится рядом с постом, потому что считать COUNT(*) по
+  /// PostView на каждую карточку — это по подзапросу на строку ленты.
+  views          Int        @default(0)
+  /// Комментарии закрыты автором или модерацией.
+  commentsClosed Boolean    @default(false)
+  /// Черновик: виден только автору и никого не уведомляет.
+  draft          Boolean    @default(false)
+  /// Отложенная публикация: пока время не наступило, пост виден только автору.
+  publishAt      DateTime?
+  /// Когда разослали уведомление о публикации. Без этой отметки обход
+  /// отложенных постов слал бы уведомление о каждом из них каждые полминуты —
+  /// пост-то остаётся опубликованным.
+  announcedAt    DateTime?
+  postViews      PostView[]
+
+  @@index([channelId, createdAt])
+  @@index([replyToId])
+  @@index([threadId])
+  // Статистика за сутки считает сообщения без привязки к каналу — индекс по
+  // каналу с датой такой запрос не покрывает.
+  @@index([createdAt])
+  // Список закреплённых в канале: их единицы на десятки тысяч сообщений.
+  @@index([channelId, pinned])
+  // NEWSPOST: лента новостей — закреплённые первыми, дальше по убыванию даты.
+  @@index([channelId, pinned, createdAt])
+  // NEWSPOST: обход отложенных публикаций идёт раз в полминуты. Без индекса
+  // это перебор всей таблицы сообщений дважды в минуту.
+  @@index([publishAt, announcedAt])
+}
+
+/// NEWSPOST: кто уже видел пост.
+///
+/// Одного счётчика на посте мало: без этих строк просмотры накручивались бы
+/// обновлением страницы, и число под постом перестало бы что-либо значить.
+/// Уникальность пары решает и гонку двух вкладок — на уровне базы, а не
+/// проверкой «нет ли уже» перед вставкой, которая как раз в гонке и врёт.
+model PostView {
+  id        String   @id @default(cuid())
+  messageId String
+  userId    String
+  message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([messageId, userId])
+  @@index([userId])
+}
+
+model Reaction {
+  id        String   @id @default(cuid())
+  emoji     String
+  userId    String
+  messageId String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, messageId, emoji])
+  @@index([messageId])
+}
+
+model DirectConversation {
+  id       String          @id @default(cuid())
+  /// Для PERSONAL и SECURE пара пользователей сортируется при создании.
+  user1Id  String
+  user2Id  String
+  user1    User            @relation("DMUser1", fields: [user1Id], references: [id], onDelete: Cascade)
+  user2    User            @relation("DMUser2", fields: [user2Id], references: [id], onDelete: Cascade)
+  messages DirectMessage[]
+  /// PERSONAL — личная, SECURE — отдельная защищённая переписка.
+  kind     String          @default("PERSONAL") @db.VarChar(16)
+  /// BUSINESS-PAY: счёт по этому деловому разговору. Один разговор — один счёт:
+  /// разговор вырастает из одного обращения по одной задаче, и второй счёт в той же
+  /// переписке означал бы, что клиент не понимает, за что именно платит.
+
+  lastMessageAt  DateTime?
+  user1ReadAt    DateTime?
+  user2ReadAt    DateTime?
+  user1ReceiptAt DateTime?
+  user2ReceiptAt DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  /// Уникальность PERSONAL-пары обеспечена частичным индексом в миграции.
+  @@index([user1Id, user2Id, kind])
+  @@index([kind, lastMessageAt])
+  @@index([user1Id])
+  @@index([user2Id])
+}
+
+model DirectMessageReaction {
+  id        String        @id @default(cuid())
+  messageId String
+  userId    String
+  emoji     String        @db.VarChar(64)
+  message   DirectMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId, emoji])
+}
+
+model DirectMessage {
+  previewSuppressed Boolean                 @default(false)
+  replyQuote        String?
+  clientMessageId   String?                 @db.VarChar(80)
+  reactions         DirectMessageReaction[]
+  id                String                  @id @default(cuid())
+  content           String
+  userId            String
+  conversationId    String
+  edited            Boolean                 @default(false)
+  editedAt          DateTime?
+  pinned            Boolean                 @default(false)
+  pinnedAt          DateTime?
+  pinnedById        String?
+  deleted           Boolean                 @default(false)
+  attachments       String?
+  replyToId         String?
+  encrypted         Boolean                 @default(false)
+  replyTo           DirectMessage?          @relation("DMReply", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies           DirectMessage[]         @relation("DMReply")
+  user              User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversation      DirectConversation      @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  createdAt         DateTime                @default(now())
+
+  @@unique([conversationId, userId, clientMessageId])
+  @@index([conversationId, createdAt])
+  @@index([conversationId, pinned])
+  @@index([replyToId])
+  // То же, что у Message: сводка за сутки по всей таблице.
+  @@index([createdAt])
+  @@index([conversationId, createdAt, id])
+}
+
+model Badge {
+  id          String      @id @default(cuid())
+  name        String
+  description String      @db.Text
+  icon        String?
+  imageUrl    String?
+  rarity      String      @default("common")
+  active      Boolean     @default(true)
+  users       UserBadge[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model UserBadge {
+  id        String   @id @default(cuid())
+  userId    String
+  badgeId   String
+  awardedBy String?
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badge     Badge    @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+  awardedAt DateTime @default(now())
+
+  @@unique([userId, badgeId])
+  @@index([userId])
+}
+
+model UserSession {
+  expiresAt      DateTime?
+  id             String              @id @default(cuid())
+  userId         String
+  user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userAgent      String?
+  ip             String?
+  token          String              @unique
+  active         Boolean             @default(true)
+  lastUsed       DateTime            @default(now())
+  createdAt      DateTime            @default(now())
+
+  @@index([userId])
+  @@index([token])
+}
+
+
+
+// Custom roles (tags) for groups — no admin/mod powers, just labels
+model GroupRole {
+  id              String              @id @default(cuid())
+  name            String
+  color           String              @default("#808080")
+  priority        Int                 @default(0)
+  groupId         String
+  group           Group               @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  members         GroupMemberRole[]
+  channels        ChannelRoleAccess[]
+  channelPowers   ChannelRolePower[]
+  onboardingForms OnboardingForm[]
+  createdAt       DateTime            @default(now())
+
+  @@unique([groupId, name])
+  @@index([groupId])
+}
+
+// Many-to-many: which members have which tags
+model GroupMemberRole {
+  id       String      @id @default(cuid())
+  memberId String
+  roleId   String
+  member   GroupMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  role     GroupRole   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([memberId, roleId])
+  @@index([roleId])
+}
+
+// Which roles can see a restricted channel.
+// FIX-QAACL: одна и та же таблица хранит теперь три независимых списка тегов —
+// scope различает, для чего роль допущена: VIEW (видеть раздел, прежнее
+// поведение), ASK (задавать вопросы), ANSWER (отвечать).
+model ChannelRoleAccess {
+  id        String    @id @default(cuid())
+  channelId String
+  roleId    String
+  scope     String    @default("VIEW")
+  channel   Channel   @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  role      GroupRole @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([channelId, roleId, scope])
+  @@index([channelId])
+}
+
+/// CHANNEL-ROLE-POWER: Роли-возможности.
+/// Привязывает системную роль (GroupRole) к конкретному каналу.
+/// Участник, имеющий эту роль, получает полную модерацию данного канала,
+/// но только его — к остальным каналам права не применяются.
+model ChannelRolePower {
+  id        String    @id @default(cuid())
+  roleId    String
+  channelId String
+  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+  role      GroupRole @relation(fields: [roleId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  channel   Channel   @relation(fields: [channelId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([roleId, channelId])
+  // The composite unique index already supports roleId-prefix lookups.
+  @@index([channelId])
+}
+
+/// SERVER-MESH: реестр серверов проекта. Ровно одна запись с role = "MAIN" —
+/// сервер, где живёт это приложение; остальные — дочерние узлы (медиа,
+/// вычисления), которые сами отчитываются о себе по токену агента.
+///
+/// Токен в открытом виде НЕ хранится: в базе только SHA-256, а сам токен
+/// показывается администратору один раз при создании или перевыпуске.
+model ServerNode {
+  monitorReport    String?             @db.Text
+  monitorSeenAt    DateTime?
+  deployments      ProjectDeployment[]
+  id               String              @id @default(cuid())
+  name             String              @unique
+  /// MAIN | CHILD
+  role             String              @default("CHILD")
+  /// Назначение узла: APP | MEDIA | COMPUTE | STORAGE | BUILD
+  kind             String              @default("APP")
+  /// Базовый адрес для служебных запросов.
+  url              String              @default("")
+  region           String              @default("")
+  /// STORAGE-PRIORITY: адрес объектного хранилища узла (S3-совместимый), вида
+  /// https://files1.example.ru:9000. Пусто — узел файлы не принимает и в выборе
+  /// места не участвует, даже если помечен как STORAGE. Это намеренно: узел без
+  /// настроенного хранилища ничем не лучше главного сервера, и молча гонять на
+  /// него файлы значило бы терять их.
+  storageEndpoint  String              @default("")
+  /// Имя корзины на узле.
+  storageBucket    String              @default("")
+  /// Регион для подписи запроса. Для собственного узла подходит любой, важно
+  /// лишь совпадение с настройкой самого хранилища.
+  storageRegion    String              @default("us-east-1")
+  /// Идентификатор ключа доступа. Сам по себе не секрет — секрет ниже.
+  storageKeyId     String              @default("")
+  /// Секретный ключ, зашифрованный ENCRYPTION_SECRET (см. lib/encryption).
+  /// В открытом виде не хранится и наружу не отдаётся никогда.
+  storageSecretEnc String              @default("") @db.Text
+  /// SHA-256 токена агента в hex.
+  tokenHash        String?
+  /// Последний отчёт узла (JSON: версия, нагрузка, число пиров).
+  lastReport       String?             @db.Text
+  lastSeenAt       DateTime?
+  enabled          Boolean             @default(true)
+  note             String              @default("") @db.VarChar(300)
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @default(now()) @updatedAt
+  @@index([role])
+  @@index([kind])
+}
+
+
+
+model SiteConfig {
+  id    String @id @default(cuid())
+  key   String @unique
+  value String @db.Text
+}
+
+
+model Friendship {
+  id         String   @id @default(cuid())
+  senderId   String
+  receiverId String
+  status     String   @default("PENDING")
+  sender     User     @relation("FriendshipSender", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver   User     @relation("FriendshipReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([senderId, receiverId])
+  @@index([receiverId])
+}
+
+
+
+
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String
+  username  String
+  action    String
+  target    String
+  targetId  String?
+  details   String?  @db.Text
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([createdAt])
+  @@index([action])
+}
+
+model Poll {
+  id        String       @id @default(cuid())
+  channelId String
+  userId    String
+  question  String
+  anonymous Boolean      @default(false)
+  multiple  Boolean      @default(false)
+  closed    Boolean      @default(false)
+  channel   Channel      @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  user      User         @relation("UserPolls", fields: [userId], references: [id], onDelete: Cascade)
+  options   PollOption[]
+  createdAt DateTime     @default(now())
+
+  @@index([channelId])
+}
+
+model PollOption {
+  id     String     @id @default(cuid())
+  pollId String
+  text   String
+  poll   Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  votes  PollVote[]
+
+  @@index([pollId])
+}
+
+model PollVote {
+  id       String     @id @default(cuid())
+  optionId String
+  userId   String
+  option   PollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  user     User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([optionId, userId])
+}
+
+model ChannelTask {
+  id          String              @id @default(cuid())
+  channelId   String
+  number      Int                 @default(0)
+  creatorId   String
+  assigneeId  String?
+  title       String
+  description String?
+  status      String              @default("open")
+  priority    String              @default("normal")
+  dueDate     DateTime?
+  closedAt    DateTime?
+  closedById  String?
+  tags        String              @default("") // comma-separated labels, e.g. "frontend,bug"
+  parentId    String? // set when this task is a subtask of another task
+  comments    TaskComment[]
+  checklist   TaskChecklistItem[]
+  attachments TaskAttachment[]
+  channel     Channel             @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  creator     User                @relation("TaskCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+  assignee    User?               @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  closedBy    User?               @relation("TaskClosedBy", fields: [closedById], references: [id], onDelete: SetNull)
+  parent      ChannelTask?        @relation("TaskSubtasks", fields: [parentId], references: [id], onDelete: Cascade)
+  subtasks    ChannelTask[]       @relation("TaskSubtasks")
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  @@unique([channelId, number])
+  @@index([channelId])
+  @@index([assigneeId])
+  @@index([status])
+  @@index([parentId])
+}
+
+// Checklist items ("subtask" line items) that live inside a single task's card
+model TaskChecklistItem {
+  id        String      @id @default(cuid())
+  taskId    String
+  text      String
+  done      Boolean     @default(false)
+  order     Int         @default(0)
+  task      ChannelTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@index([taskId])
+}
+
+// Files (documents/images) attached to a task. Images are re-encoded to WebP on
+// upload; documents are stored verbatim. Rows cascade away with their task.
+model TaskAttachment {
+  id         String      @id @default(cuid())
+  taskId     String
+  uploaderId String
+  name       String
+  url        String
+  mime       String
+  size       Int
+  task       ChannelTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  uploader   User        @relation("UserTaskAttachments", fields: [uploaderId], references: [id], onDelete: Cascade)
+  createdAt  DateTime    @default(now())
+
+  @@index([taskId])
+}
+
+model TaskComment {
+  id        String   @id @default(cuid())
+  taskId    String
+  authorId  String
+  content   String   @db.Text
+  mentions  String?  @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+  task   ChannelTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  author User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([taskId, createdAt])
+  @@index([authorId])
+}
+
+/// Уведомление получателю.
+///
+/// Кроме получателя запись знает ДВЕ вещи о себе, и обе появились из багов:
+///
+/// 1. `actorId` — из-за кого уведомление возникло. Раньше о человеке оставался
+///    только замороженный текст («andycoulbot: Сотрудничество»), поэтому после
+///    удаления аккаунта уведомление о нём продолжало висеть в колокольчике и
+///    вести в пустоту. Каскад по этому полю убирает такие записи вместе с
+///    человеком.
+/// 2. `entityType` + `entityId` — о чём уведомление. Раньше «прочитано»
+///    вычислялось сопоставлением ТЕКСТА ссылки (`link contains "section=business"`,
+///    `link contains "dm=<id>&"`), а у обращений ссылка ведёт в раздел, а не в
+///    заявку, — значит сопоставить было нечего, и прочитанное обращение
+///    оставалось непрочитанным уведомлением навсегда. Предмет заменяет эту
+///    догадку точным признаком.
+model Notification {
+  id         String   @id @default(cuid())
+  userId     String
+  type       String
+  title      String
+  body       String?
+  link       String?
+  read       Boolean  @default(false)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Из-за кого уведомление. null — событие не про человека (системное).
+  actorId    String?
+  actor      User?    @relation("NotificationActor", fields: [actorId], references: [id], onDelete: Cascade)
+  /// О чём уведомление: appeal | dm | channel и тому подобное.
+  entityType String?  @db.VarChar(32)
+  entityId   String?
+  /// Сколько событий схлопнуто в это уведомление. N сообщений из одной беседы —
+  /// одно уведомление со счётчиком, а не N отдельных строк и N в бейдже.
+  count      Int      @default(1)
+  createdAt  DateTime @default(now())
+
+  @@index([userId, read])
+  @@index([createdAt])
+  /// Погасить или убрать всё по предмету — одним запросом.
+  @@index([userId, entityType, entityId])
+  @@index([actorId])
+  // Лента уведомлений: свои, по убыванию даты. Индекс [userId, read] сортировку
+  // не покрывает, и база каждый раз сортировала выборку целиком.
+  @@index([userId, createdAt])
+}
+
+/// PUSH: устройство, на которое можно доставить уведомление, пока приложение
+/// закрыто.
+///
+/// Зачем нужно вообще: уведомления показывались только пока приложение открыто —
+/// они приходили живым соединением, и закрытый мессенджер молчал. Доставку в
+/// закрытое приложение выполняет служба доставки сообщений телефона, а ей нужен
+/// адрес конкретного устройства — он и хранится здесь.
+///
+/// Токен уникален и ПЕРЕПРИВЯЗЫВАЕТСЯ: на одном телефоне может войти другой
+/// человек, и тогда устройство должно принадлежать ему, а прежний владелец
+/// перестать получать на него уведомления. Поэтому уникальность по токену, а не
+/// по паре «человек и токен».
+model PushDevice {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Адрес устройства в службе доставки. Не секрет, но и не публичное значение.
+  token      String   @unique
+  /// android — пока единственная оболочка с доставкой в закрытое приложение.
+  platform   String   @default("android") @db.VarChar(16)
+  createdAt  DateTime @default(now())
+  /// Последнее подтверждение, что устройство живо: обновляется при каждом входе.
+  lastSeenAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model ChannelMute {
+  id        String  @id @default(cuid())
+  userId    String
+  channelId String
+  muted     Boolean @default(false)
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channel   Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, channelId])
+  @@index([userId])
+}
+
+model MessageRead {
+  id             String   @id @default(cuid())
+  userId         String
+  messageId      String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  message        Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  readAt         DateTime @default(now())
+  /// false: собственный read state сохраняется, но receipt другим не показывается.
+  receiptVisible Boolean  @default(true)
+
+  @@unique([userId, messageId])
+  @@index([messageId])
+}
+
+model ScheduledMessage {
+  previewSuppressed Boolean  @default(false)
+  id                String   @id @default(cuid())
+  content           String
+  userId            String
+  channelId         String
+  scheduledAt       DateTime
+  sent              Boolean  @default(false)
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channel           Channel  @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  createdAt         DateTime @default(now())
+
+  @@index([scheduledAt, sent])
+  @@index([userId])
+}
+
+// Q&A section: questions, answers, upvotes
+model QAThread {
+  id               String     @id @default(cuid())
+  channelId        String
+  authorId         String
+  title            String
+  body             String     @db.Text
+  status           String     @default("OPEN") // OPEN | RESOLVED
+  tags             String     @default("")
+  acceptedAnswerId String?
+  channel          Channel    @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  author           User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  answers          QAAnswer[]
+  votes            QAVote[]
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  @@index([channelId])
+  @@index([authorId])
+}
+
+model QAAnswer {
+  id        String   @id @default(cuid())
+  threadId  String
+  authorId  String
+  body      String   @db.Text
+  thread    QAThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  votes     QAVote[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([threadId])
+  @@index([authorId])
+}
+
+model QAVote {
+  id        String    @id @default(cuid())
+  userId    String
+  threadId  String?
+  answerId  String?
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  thread    QAThread? @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  answer    QAAnswer? @relation(fields: [answerId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+
+  @@unique([userId, threadId])
+  @@unique([userId, answerId])
+  @@index([threadId])
+  @@index([answerId])
+}
+
+model WikiArticle {
+  id           String   @id @default(cuid())
+  channelId    String
+  title        String
+  term         String?
+  slug         String
+  content      String   @default("") @db.Text
+  category     String   @default("")
+  restricted   Boolean  @default(false) // FIX-WIKI: статью видят только модератор и старше
+  collectionId String? // FIX-WIKI: полка (группа статей или словарь)
+  updatedById  String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  channel    Channel         @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  collection WikiCollection? @relation(fields: [collectionId], references: [id], onDelete: SetNull) // FIX-WIKI
+  updatedBy  User?           @relation("WikiAuthor", fields: [updatedById], references: [id], onDelete: SetNull)
+  revisions  WikiRevision[]
+
+  @@unique([channelId, slug])
+  @@index([channelId])
+  @@index([collectionId])
+}
+
+// FIX-WIKI: «полка» базы знаний — группа статей или отдельный словарь.
+// restricted = true — полку и все её статьи видят только модератор и старше.
+model WikiCollection {
+  id         String   @id @default(cuid())
+  channelId  String
+  name       String
+  kind       String   @default("GROUP") // GROUP | DICTIONARY
+  restricted Boolean  @default(false)
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  channel  Channel       @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  articles WikiArticle[]
+
+  @@index([channelId])
+}
+
+model WikiRevision {
+  id        String   @id @default(cuid())
+  articleId String
+  content   String   @db.Text
+  editorId  String?
+  createdAt DateTime @default(now())
+
+  article WikiArticle @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  editor  User?       @relation("WikiEditor", fields: [editorId], references: [id], onDelete: SetNull)
+
+  @@index([articleId])
+}
+
+model CalendarEvent {
+  id            String                      @id @default(cuid())
+  channelId     String
+  authorId      String
+  title         String
+  description   String?                     @db.Text
+  location      String?
+  color         String                      @default("#3b82f6")
+  allDay        Boolean                     @default(false)
+  start         DateTime
+  end           DateTime?
+  channel       Channel                     @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  author        User                        @relation("UserCalendarEvents", fields: [authorId], references: [id], onDelete: Cascade)
+  subscriptions CalendarEventSubscription[]
+  createdAt     DateTime                    @default(now())
+  updatedAt     DateTime                    @updatedAt
+
+  @@index([channelId])
+  @@index([start])
+  // События канала по времени — основная выборка календаря.
+  @@index([channelId, start])
+}
+
+model WorkspaceFile {
+  id         String   @id @default(cuid())
+  channelId  String
+  uploaderId String
+  name       String
+  url        String
+  mime       String
+  size       Int
+  channel    Channel  @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  uploader   User     @relation("UserWorkspaceFiles", fields: [uploaderId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@index([channelId])
+}
+
+// Independent feedback inbox; no group or business conversation is created.
+model Feedback {
+  id         String   @id @default(cuid())
+  authorId   String
+  subject    String   @db.VarChar(120)
+  body       String   @db.Text
+  requestKey String   @db.VarChar(36)
+  status     String   @default("OPEN") @db.VarChar(16)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  author     User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@unique([authorId, requestKey])
+  @@index([createdAt, id])
+  @@index([authorId, createdAt])
+}
+
+// Состояние рабочей среды /workspace (JSON StoredState как строка).
+// Один экземпляр на пользователя — общий для веба и десктопа.
+model WorkspaceState {
+  userId    String   @id
+  data      String   @db.Text
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// WS-HISTORY: снимки состояния рабочей среды.
+///
+/// Отмена живёт только в текущей вкладке и исчезает вместе с ней, истории
+/// версий не было вовсе, а холст можно потерять целиком — чужим сохранением или
+/// собственной неосторожностью. Снимок — дешёвая страховка ровно там, где её не
+/// было никакой.
+///
+/// `ownerKey` один на оба режима: идентификатор человека для личной среды и
+/// «channel:<id>» для общего холста канала. Отдельная таблица на каждый режим
+/// означала бы две одинаковые реализации и два места, где можно забыть чистку
+/// старых записей.
+model WorkspaceSnapshot {
+  id        String   @id @default(cuid())
+  /// Кому принадлежит: id пользователя либо "channel:<id>".
+  ownerKey  String
+  /// Полный снимок состояния — та же строка, что и в рабочем состоянии.
+  data      String   @db.Text
+  /// Кто сохранился последним перед снимком. Пусто — снимок сделан не человеком.
+  byUserId  String?
+  createdAt DateTime @default(now())
+
+  @@index([ownerKey, createdAt])
+}
+
+// GROUP-WORKSPACE: совместная «Рабочая среда» группы — состояние холстов
+// модульного канала типа CANVAS. Одна запись на канал (модуль); внутри JSON
+// StoredState с несколькими именованными холстами (до 5). Правки участников
+// сохраняются последней записью (last-write-wins) и рассылаются по комнате
+// канала через socket.io — так же, как личная среда синхронит устройства.
+model ChannelWorkspaceState {
+  channelId   String   @id
+  channel     Channel  @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  data        String   @db.Text
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+}
+
+// WS-TABLE: хранилище больших таблиц вне WorkspaceState.
+// cells — JSON-строка string[][]. Привязана к cardId внутри Board.
+// ownerKey — userId для личной среды, "channel:<id>" — для групповой.
+// colWidths/rowHeights — JSON-строки number[] (могут быть null).
+model WorkspaceTable {
+  id         String   @id @default(cuid())
+  ownerKey   String
+  cardId     String
+  cells      String   @db.Text
+  colWidths  String?
+  rowHeights String?
+  updatedAt  DateTime @updatedAt
+
+  @@unique([ownerKey, cardId])
+  @@index([ownerKey])
+}
+
+// Раскладка списка сообществ: порядок и папки (JSON как строка).
+model GroupLayout {
+  userId    String   @id
+  data      String   @db.Text
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model DmFolderLayout {
+  id        String   @id @default(cuid())
+  userId    String
+  /// Тип раздела: "dm", "business" и т. д.
+  kind      String
+  /// JSON-массив DmFolder[]
+  data      String   @default("[]") @db.Text
+  updatedAt DateTime @default(now()) @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, kind])
+}
+
+model GroupAuditEntry {
+  id         String   @id @default(cuid())
+  groupId    String
+  actorId    String
+  actorName  String
+  action     String
+  targetId   String?
+  targetName String?
+  details    String?  @db.Text
+  createdAt  DateTime @default(now())
+
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@index([groupId, createdAt])
+}
+
+// НОВОЕ: известные идентификаторы сети/устройства пользователя: IP-адреса и
+// ID устройства (хэш MAC-адресов из десктоп-клиента). Используются для
+// остановки учётной записи по IP и MAC при глобальном бане.
+model UserIdentity {
+  id       String   @id @default(cuid())
+  userId   String
+  kind     String // "IP" | "DEVICE" (хэш MAC-адресов из десктоп-клиента)
+  value    String
+  lastSeen DateTime @default(now())
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, kind, value])
+  @@index([kind, value])
+}
+
+// НОВОЕ: заблокированные идентификаторы. Вход и регистрация с этих IP/устройств
+// невозможны, пока запись не удалена (снимается при разбане пользователя).
+model BlockedIdentity {
+  id        String   @id @default(cuid())
+  kind      String
+  value     String
+  userId    String? // чей бан породил блокировку (для снятия при разбане)
+  reason    String?
+  createdAt DateTime @default(now())
+
+  @@unique([kind, value])
+  @@index([userId])
+}
+
+// FIX-CABINET: проект личного кабинета (бывш. Партнёрская). Клиент (CONSULTANT)
+// создаёт заявку с материалами, админ/редактор ведёт её по этапам услуги
+// (см. apps/web/src/lib/orderStages.ts). Выполненный этап откатить нельзя,
+// поэтому прогресс только растёт.
+// FIX-CABINET: мини-чат по проекту между клиентом и админом/редактором.
+//
+// CHAT: интерфейса у этого чата больше нет — разговор по проекту переехал в
+// деловой чат по обращению, чтобы не держать два места для одного разговора.
+// Таблица оставлена намеренно: в ней лежит уже накопленная переписка, и
+// удалять её вместе с интерфейсом значило бы стереть историю работ.
+// BUSINESS-CABINET: счёт по проекту личного кабинета.
+//
+// До этого счета жили только в деловом чате (BusinessPayment на разговор),
+// поэтому к проекту они никак не привязывались: чтобы узнать, что оплачено,
+// нужно было читать переписку. Сумма — в копейках/минимальных единицах (Int),
+// чтобы не ловить ошибки округления Float.
+// BUSINESS-CABINET: документ или договор по проекту.
+// Файл лежит в закрытой папке /uploads/projects/ (PRIVATE_UPLOAD_DIRS),
+// доступ к ней проверяется на сервере, а не «по знанию ссылки».
+// BUSINESS-CABINET: событие истории проекта (этапы, сроки, счета, документы).
+// Автор записан строкой по тем же причинам: история не должна исчезать
+// вместе с учётной записью сотрудника или клиента.
+// FIX-DM: персональные настройки личных сообщений: owner настраивает
+// поведение по отношению к target (чёрный список, запрет голосовых, автоответ).
+model DmUserSetting {
+  id               String    @id @default(cuid())
+  ownerId          String
+  targetId         String
+  blacklisted      Boolean   @default(false)
+  voiceBan         Boolean   @default(false)
+  autoReplyEnabled Boolean   @default(false)
+  autoReplyText    String?   @db.Text
+  lastAutoReplyAt  DateTime?
+  owner            User      @relation("DmSettingOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  target           User      @relation("DmSettingTarget", fields: [targetId], references: [id], onDelete: Cascade)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@unique([ownerId, targetId])
+  @@index([targetId])
+}
+
+// ════════════════════════════════════════════════════════════════════════
+// «Общественность» (модуль COMMUNITY): онбординг и подписки календаря.
+// ════════════════════════════════════════════════════════════════════════
+
+/// Онбординг-форма группы: настраивается создателем или админом (НЕ модератором).
+/// Участник заполняет её, чтобы получить роль-тег roleId после одобрения.
+model OnboardingForm {
+  id          String   @id @default(cuid())
+  groupId     String   @unique
+  active      Boolean  @default(false)
+  description String   @default("") @db.Text
+  /// JSON-массив строк-вопросов (парсится в API)
+  questions   String   @default("[]") @db.Text
+  roleId      String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now()) @updatedAt
+  group        Group                   @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  role         GroupRole?              @relation(fields: [roleId], references: [id], onDelete: SetNull)
+  applications OnboardingApplication[]
+  invites      OnboardingInvite[]
+}
+
+/// FIX-ONBSEND: адресная рассылка формы. Управляющий группой отправляет анкету
+/// выбранным участникам и/или всем носителям тега — каждый получает личное
+/// уведомление от имени группы. Приглашение даёт право заполнить форму даже
+/// когда она не включена для всей группы (`OnboardingForm.active = false`).
+model OnboardingInvite {
+  id        String   @id @default(cuid())
+  formId    String
+  /// Дублируется скаляром: рассылка живёт в контексте группы, но связь
+  /// достаточно держать через форму (groupId нужен только для выборок).
+  groupId   String
+  userId    String
+  /// Кто отправил (id пользователя) и через какой тег попал получатель.
+  sentById  String?
+  viaRoleId String?
+  createdAt DateTime @default(now())
+
+  form OnboardingForm @relation(fields: [formId], references: [id], onDelete: Cascade)
+  user User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([formId, userId])
+  @@index([groupId, createdAt])
+  @@index([userId])
+}
+
+/// Заявка участника по онбординг-форме. Не чаще одной в сутки на пользователя.
+model OnboardingApplication {
+  id           String    @id @default(cuid())
+  formId       String
+  groupId      String
+  userId       String
+  /// JSON-массив строк-ответов (по порядку вопросов формы на момент подачи)
+  answers      String    @default("[]") @db.Text
+  status       String    @default("PENDING") // PENDING | APPROVED | REJECTED
+  reviewNote   String?   @db.VarChar(300)
+  reviewedById String?
+  reviewedAt   DateTime?
+  createdAt    DateTime  @default(now())
+
+  form       OnboardingForm @relation(fields: [formId], references: [id], onDelete: Cascade)
+  group      Group          @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user       User           @relation("OnboardingApplicant", fields: [userId], references: [id], onDelete: Cascade)
+  reviewedBy User?          @relation("OnboardingReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([groupId, status])
+  @@index([userId, groupId, createdAt])
+}
+
+/// Подписка пользователя на событие календаря: за ~15 минут до начала придёт
+/// личное уведомление (тик рассылки — в server.ts). remindedAt защищает от
+/// повторной отправки.
+model CalendarEventSubscription {
+  id         String    @id @default(cuid())
+  eventId    String
+  userId     String
+  remindedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  event CalendarEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user  User          @relation("CalendarSubscriptions", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+  @@index([userId])
+}
+
+/// Указатель «файл → чему он принадлежит».
+///
+/// Нужен, чтобы при выдаче файла можно было спросить право на канал, беседу
+/// или задачу. До него такого пути не было: вложения сообщений хранятся в
+/// JSON-поле, и от адреса файла к его месту было не дойти — поэтому ссылка,
+/// попавшая к посто��оннему участнику платформы, работала.
+///
+/// Связей (relation) намеренно нет: строка переживает удаление сообщения.
+/// Автоочистка вложений по сроку отозвана — файл живёт столько же, сколько
+/// сообщение, к которому приложен.
+/// BUILDS: задача на сборку клиентского приложения на сервере.
+///
+/// До этого сборки делались руками на своём ПК и заливались на сервер. Теперь
+/// очередь живёт здесь: администратор ставит задачу в панели, агент сборки
+/// (apps/builder) её забирает и кладёт готовые файлы в то же хранилище
+/// загрузок, откуда они раздавались раньше — путь скачивания не меняется.
+model BuildJob {
+  id            String    @id @default(cuid())
+  /// ANDROID | WINDOWS
+  target        String
+  /// QUEUED | RUNNING | SUCCESS | FAILED | CANCELED
+  status        String    @default("QUEUED")
+  /// Ветка или коммит, с которого собираем.
+  ref           String    @default("main")
+  /// Версия собранного приложения — как её сообщил агент.
+  version       String    @default("")
+  /// Кто поставил задачу. Пусто — поставлена не человеком (по расписанию).
+  requestedById String?
+  /// Узел-сборщик, взявший задачу. Обычно это агент на главном сервере.
+  nodeId        String?
+  /// Хвост журнала сборки: начало обрезается, конец нужнее — ошибка в нём.
+  log           String    @default("") @db.Text
+  /// Файлы, попавшие в хранилище загрузок, через запятую.
+  artifacts     String    @default("") @db.Text
+  /// Короткая причина отказа для показа в панели.
+  error         String    @default("") @db.VarChar(300)
+  createdAt     DateTime  @default(now())
+  startedAt     DateTime?
+  /// Последняя весточка от агента: по ней видно зависшую сборку.
+  heartbeatAt   DateTime?
+  finishedAt    DateTime?
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+model UploadedFile {
+  id             String   @id @default(cuid())
+  /// Путь внутри каталога загрузок: "messages/uuid.webp".
+  path           String   @unique
+  /// Первый сегмент пути: messages, voice, documents, tasks, projects.
+  dir            String
+  uploaderId     String
+  channelId      String?
+  conversationId String?
+  taskId         String?
+  /// STORAGE-PRIORITY: где физически лежит файл. null — на главном сервере
+  /// (диск приложения), иначе id узла хранения. Адрес файла в переписке при
+  /// переезде НЕ меняется: место знает только раздатчик.
+  nodeId         String?
+  /// Уникальный ключ конкретной подтверждённой копии и её SHA-256.
+  storageKey     String?
+  /// Revoked links remain denied while physical copies await cleanup.
+  revokedAt      DateTime?
+  /// Все известные физические копии отозванного файла удалены очередью уборки.
+  purgedAt       DateTime?
+  sha256         String?
+  /// Размер в байтах на момент записи. Нужен переносу: по нему видно, сколько
+  /// осталось переложить, и он же служит проверкой после копирования.
+  size           Int      @default(0)
+  createdAt      DateTime @default(now())
+
+  @@index([nodeId])
+  @@index([channelId])
+  @@index([conversationId])
+  @@index([taskId])
+}
+
+/// Очередь физического удаления копий вложений: локальный диск или объект узла.
+///
+/// Задача удаляет только копию, которая не является действующей для живого
+/// файла; проверка идёт под блокировкой строки UploadedFile, той же, что у
+/// переноса и возврата. `target` уникален, повторная постановка обновляет задачу.
+model StorageCleanupJob {
+  id         String    @id
+  /// "local:<path>" или "node:<nodeId>:<storageKey>".
+  target     String    @unique
+  path       String
+  /// null — диск главного сервера.
+  nodeId     String?
+  storageKey String?
+  /// REVOKED, RESTORED, OFFLOAD_INTENT, OFFLOAD_LEFTOVER, ORPHAN.
+  reason     String    @db.VarChar(40)
+  /// PENDING, RUNNING, DONE, SKIPPED, FAILED.
+  state      String    @default("PENDING") @db.VarChar(20)
+  attempts   Int       @default(0)
+  notBefore  DateTime  @default(now())
+  leaseToken String?
+  leaseUntil DateTime?
+  lastError  String    @default("") @db.VarChar(300)
+  createdAt  DateTime  @default(now())
+  finishedAt DateTime?
+
+  @@index([state, notBefore])
+  @@index([path])
+  @@index([nodeId, state])
+}
+
+/// Свои эмодзи сообщества.
+///
+/// Принадлежат сообществу и только ему: перенести эмодзи в другое сообщество
+/// нельзя — набор всегда часть места, где его собрали. Поэтому groupId стоит в
+/// уникальном ключе вместе с именем, а не отдельная «библиотека наборов».
+///
+/// Имя — то, что человек печатает в сообщении: `:name:`. Уникально внутри
+/// сообщества, чтобы разбор текста был однозначным.
+/// Словарь цензуры сообщества.
+///
+/// Запись — корень или слово в нижнем регистре: разбор идёт подстрокой, чтобы
+/// не вносить в словарь все падежи (см. lib/censor). Уровень решает, что
+/// произойдёт при упоминании: запрет отправки, предупреждение человеку или
+/// молчаливый учёт.
+///
+/// Раздел доступен, когда у владельца сообщества есть Premium. Проверка живёт в
+/// маршруте, а не в схеме: подписка приходит и уходит, а словарь при её
+/// окончании стирать неправильно — он вернётся вместе с подпиской.
+model GroupCensorWord {
+  id          String   @id @default(cuid())
+  groupId     String
+  word        String   @db.VarChar(64)
+  /// BLOCK | WARN | WATCH — значения перечислены в lib/censor.
+  level       String   @default("WATCH") @db.VarChar(8)
+  createdById String
+  createdAt   DateTime @default(now())
+  group       Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, word])
+  @@index([groupId])
+}
+
+/// Замеченное упоминание слова из словаря — то, из чего складывается счётчик.
+///
+/// Слово хранится снимком, а не ссылкой на запись словаря: администратор может
+/// убрать слово из словаря, и тогда история наблюдений не должна опустеть — она
+/// объясняет, почему у человека такой счётчик.
+///
+/// Связи с User намеренно нет, только userId: строка переживает удаление
+/// участника, а имена для сводки берутся отдельным запросом.
+model CensorHit {
+  id        String   @id @default(cuid())
+  groupId   String
+  userId    String
+  word      String   @db.VarChar(64)
+  level     String   @db.VarChar(8)
+  /// Где замечено. Пусто, если сообщение было не в канале.
+  channelId String?
+  createdAt DateTime @default(now())
+  group     Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@index([groupId, userId])
+  @@index([groupId, createdAt])
+}
+
+model GroupEmoji {
+  id          String   @id @default(cuid())
+  groupId     String
+  /// Короткое имя без двоеточий: буквы, цифры и подчёркивание.
+  name        String   @db.VarChar(32)
+  /// Адрес готовой картинки 128×128 (WebP), собранной сервером при загрузке.
+  url         String
+  createdById String
+  createdAt   DateTime @default(now())
+  group       Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, name])
+  @@index([groupId])
+}
+
+/// REMIND: напоминание, поставленное на карточке рабочей среды.
+///
+/// Само время лежит и в карточке — чтобы колокольчик показывал состояние без
+/// запроса, — но сработать карточка не может: это кусок JSON, который читают
+/// только при открытии холста. Поэтому время дублируется сюда, а сервер раз в
+/// полминуты проверяет, чему пора (см. sweeper в server.ts).
+///
+/// Одна карточка — одно напоминание: повторная постановка заменяет прежнее.
+model CardReminder {
+  id        String    @id @default(cuid())
+  userId    String
+  /// Идентификатор карточки на холсте. Уникален в пределах человека.
+  cardId    String
+  /// Заголовок карточки на момент постановки: в уведомлении нужен текст, а
+  /// заглянуть в чужой JSON состояния сервер не может.
+  title     String    @db.VarChar(160)
+  /// Куда открыть по нажатию: путь внутри приложения.
+  link      String    @db.VarChar(300)
+  remindAt  DateTime
+  /// Когда сработало. Пусто — ещё ждёт.
+  firedAt   DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, cardId])
+  @@index([remindAt, firedAt])
+}
+
+/// ───────────────────────────────────────────────────────────────────────────
+/// BUSINESS-PAY: счёт по деловому разговору.
+///
+/// Как это работает целиком:
+///
+///   услуга (Service.documents) ──копия при выставлении──► счёт (documents)
+///        администрация готовит               клиент читает и подписывает
+///                                                        │
+///                                            после оплаты ─► BusinessContract[]
+///
+/// Документы КОПИРУЮТСЯ в счёт, а не читаются из услуги по ссылке, и это главное
+/// решение здесь. Клиент подписывает конкретные бумаги в конкретный день. Если бы
+/// счёт ссылался на услугу, то любая правка договора администрацией задним числом
+/// меняла бы то, под чем человек уже подписался. Так делать нельзя.
+/// ───────────────────────────────────────────────────────────────────────────
+/// PAY-TEMPLATE: шаблон платёжных реквизитов.
+///
+/// ── Зачем отдельная таблица, а не поля в SiteConfig ────────────────────
+///
+/// В SiteConfig лежит ОДИН набор реквизитов проекта. Пока счёт выставляет один
+/// человек от одного юрлица, этого хватает. Как только администраторов больше
+/// одного, набор перестаёт быть один: у каждого своё ИП, свой СБП-телефон и свой
+/// терминал эквайринга, а часть работ идёт через общее юрлицо. Один набор в этой
+/// ситуации приводит к тому, что реквизиты каждый раз дописывают в счёт руками —
+/// и рано или поздно клиент платит не туда.
+///
+/// Поэтому шаблон — это запись: у неё есть имя, владелец и признак «по умолчанию».
+/// `ownerId = null` — общий шаблон проекта, виден всем администраторам.
+/// `ownerId = <администратор>` — личный: чужие личные шаблоны другим не видны и
+/// не редактируются, это чужие банковские данные, а не общий справочник.
+/// BUSINESS-PAY: подписанный договор по оплаченному счёту.
+///
+/// Добавлять могут ОБЕ стороны, и это не послабление: подписанный экземпляр
+/// есть у каждой, и требовать, чтобы клиент пересылал свой скан сообщением в чат,
+/// а администрация вручную его подшивала, — тот же самый беспорядок, от которого
+/// уходим. Видны только участникам разговора и администрации.
+/// PROFILE-WALL: подписка одного человека на другого.
+///
+/// Почему не переиспользована Friendship: дружба двусторонняя и требует согласия
+/// (PENDING → ACCEPTED), а подписка односторонняя и мгновенная. Смешать их в одной
+/// таблице значило бы, что отказ от дружбы тихо отписывает от ленты, а отписка —
+/// расторгает дружбу.
+///
+/// Пара уникальна на уровне базы: два быстрых нажатия «Подписаться» иначе дали бы две
+/// строки и счётчик подписчиков «2» от одного человека.
+model Follow {
+  id          String   @id @default(cuid())
+  followerId  String
+  followingId String
+  follower    User     @relation("FollowFollower", fields: [followerId], references: [id], onDelete: Cascade)
+  following   User     @relation("FollowTarget", fields: [followingId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+
+  @@unique([followerId, followingId])
+  // Список «на кого подписан я» и «кто подписан на меня» — два разных обхода,
+  // оба с сортировкой по дате и постраничной выдачей по 15.
+  @@index([followerId, createdAt])
+  @@index([followingId, createdAt])
+}
+
+/// PROFILE-WALL: запись на личной странице.
+///
+/// Почему не Message, как у новостей: пост новостей живёт в канале и все его права
+/// считаются от членства в группе. У стены канала нет, и единственный владелец —
+/// человек. Попытка уложить стену в Message потребовала бы либо фиктивного канала на
+/// каждого человека, либо необязательного channelId — и тогда КАЖДЫЙ запрос к
+/// сообщениям и каждая проверка прав в проекте должны были бы учитывать строки без
+/// канала. Цена ошибки там — утечка переписки, поэтому стена — своя таблица.
+model WallPost {
+  id             String         @id @default(cuid())
+  authorId       String
+  author         User           @relation("WallAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  /// Заголовок необязателен — как и в новостях.
+  title          String?        @db.VarChar(200)
+  content        String         @db.Text
+  /// Обложка и вложения — только пути внутри хранилища (/uploads/...): чужой
+  /// адрес сделал бы стену способом собирать адреса читателей чужим сервером.
+  cover          String?        @db.VarChar(400)
+  attachments    String?        @db.Text
+  pinned         Boolean        @default(false)
+  views          Int            @default(0)
+  commentsClosed Boolean        @default(false)
+  deleted        Boolean        @default(false)
+  editedAt       DateTime?
+  createdAt      DateTime       @default(now())
+  comments       WallComment[]
+  postViews      WallPostView[]
+
+  // Стена: закреплённое сверху, дальше по убыванию даты, по 15 на страницу.
+  @@index([authorId, createdAt])
+  @@index([authorId, pinned, createdAt])
+}
+
+/// PROFILE-WALL: комментарий к записи на стене.
+model WallComment {
+  id        String   @id @default(cuid())
+  postId    String
+  post      WallPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User     @relation("WallCommentAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  content   String   @db.Text
+  deleted   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([postId, createdAt])
+}
+
+/// PROFILE-WALL: кто уже видел запись. Без этих строк счётчик накручивался бы
+/// обновлением страницы — так же, как решено в новостях (PostView).
+model WallPostView {
+  id        String   @id @default(cuid())
+  postId    String
+  post      WallPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation("WallViewer", fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([postId, userId])
+}
+
+/// MAIL-WHITELIST: разрешённые почтовые домены для регистрации.
+///
+/// Запись в таблице — единственное основание пропустить адрес. Связи с User
+/// намеренно нет, только createdById: строка переживает удаление администратора,
+/// иначе увольнение сотрудника тихо открывало бы регистрацию всем подряд.
+///
+/// active позволяет закрыть домен на время, не теряя строку и примечание к ней.
+model EmailDomainWhitelist {
+  id          String   @id @default(cuid())
+  domain      String   @unique @db.VarChar(100)
+  note        String   @default("") @db.VarChar(80)
+  active      Boolean  @default(true)
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now()) @updatedAt
+  @@index([active])
+}
+
+/// ABOUT-BLOCKS: лендинг-блоки страницы /about.
+/// Каждый блок = заголовок + описание + опциональное медиа (фото/видео),
+/// настраиваемый макет, форма, свечение и отступ.
+
+// PROJECT-MAIL: почтовые ящики домена trioz.ru, привязанные к проекту, и
+// история писем по каждому из них. Ящики создаются на хостинге домена руками —
+// здесь хранится их реестр (единый список-источник в lib/projectMail.ts заводит
+// эти строки через seed) и последние письма для листинга в админ-панели.
+//
+// Почта у проекта уже работает: коды входа уходят через собственный почтовый
+// сервис (lib/email.ts). Входящие и исходящие письма клиентских/партнёрских
+// ящиков складывает сюда сервис через вебхук POST /api/mail/ingest.
+model ProjectMailbox {
+  id                 String                  @id @default(cuid())
+  address            String                  @unique // info@trioz.ru
+  localPart          String                  @unique // info
+  label              String // короткая подпись для списка
+  purpose            String                  @db.Text // назначение из брифа домена
+  active             Boolean                 @default(true)
+  order              Int                     @default(0)
+  createdAt          DateTime                @default(now())
+  updatedAt          DateTime                @updatedAt
+  messages           MailMessage[]
+  deletionTombstones MailDeletionTombstone[]
+  lastSyncedUid      BigInt?
+  imapUidValidity    BigInt?
+  lastSyncAt         DateTime?
+  lastSyncError      String?                 @db.Text
+
+  @@index([order])
+}
+
+model MailMessage {
+  id                 String            @id @default(cuid())
+  mailboxId          String
+  mailbox            ProjectMailbox    @relation(fields: [mailboxId], references: [id], onDelete: Cascade)
+  direction          String // incoming | outgoing
+  fromAddr           String
+  fromName           String?
+  toAddr             String
+  ccAddr             String?
+  bccAddr            String?
+  subject            String            @db.Text
+  preview            String            @db.Text // короткий предпросмотр тела для строки списка
+  bodyText           String            @db.Text
+  bodyHtml           String?           @db.Text
+  attachmentsMeta    String?           @db.Text
+  templateKey        String?
+  sentById           String?
+  sentByName         String?
+  inReplyToMid       String?
+  attachments        MailAttachment[]
+  // Ключ дедупликации письма: RFC Message-ID либо синтетический ключ
+  // (lib/projectMail.syntheticMessageId) для писем без заголовка.
+  // Уникальность — в пределах ящика: одно и то же письмо, адресованное двум
+  // ящикам домена, должно лежать в истории каждого из них.
+  messageId          String?
+  imapUid            BigInt?
+  archived           Boolean           @default(false)
+  trashedAt          DateTime?
+  readAt             DateTime?
+  deliveryStatus     String            @default("sent") // pending | sent | failed
+  deliveryError      String?           @db.Text
+  deliveredAt        DateTime?
+  verificationCodeId String?           @unique
+  verificationCode   VerificationCode? @relation(fields: [verificationCodeId], references: [id], onDelete: SetNull)
+  sentAt             DateTime          @default(now())
+  createdAt          DateTime          @default(now())
+
+  @@unique([mailboxId, messageId])
+  @@index([mailboxId, archived, sentAt])
+  @@index([mailboxId, direction, archived, sentAt])
+  @@index([mailboxId, trashedAt, sentAt])
+  @@index([mailboxId, direction, readAt])
+}
+
+model MailDeletionTombstone {
+  id         String         @id @default(cuid())
+  mailboxId  String
+  mailbox    ProjectMailbox @relation(fields: [mailboxId], references: [id], onDelete: Cascade)
+  messageKey String
+  reason     String         @default("deleted")
+  createdAt  DateTime       @default(now())
+
+  @@unique([mailboxId, messageKey])
+  @@index([mailboxId, createdAt])
+}
+
+model MailAttachment {
+  id         String      @id @default(cuid())
+  messageId  String
+  message    MailMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  name       String
+  mime       String
+  size       Int
+  inline     Boolean     @default(false)
+  contentB64 String      @db.Text
+  createdAt  DateTime    @default(now())
+
+  @@index([messageId])
+}
+
+model MailTemplate {
+  key         String   @id
+  name        String
+  subject     String   @default("")
+  format      String   @default("html")
+  body        String   @db.Text
+  updatedById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model MailDraft {
+  id              String   @id @default(cuid())
+  authorId        String
+  localPart       String
+  fromName        String?
+  toAddr          String?
+  ccAddr          String?
+  bccAddr         String?
+  subject         String?
+  format          String   @default("html")
+  body            String?  @db.Text
+  attachmentsMeta String?  @db.Text
+  templateKey     String?
+  updatedAt       DateTime @updatedAt
+
+  @@unique([authorId, localPart])
+}
+
+model MailSignature {
+  localPart String   @id
+  html      String   @db.Text
+  enabled   Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+}
+
+model MailSendLog {
+  id              String   @id @default(cuid())
+  userId          String?
+  userName        String
+  fromAddress     String
+  fromName        String?
+  toAddr          String   @db.Text
+  ccAddr          String?  @db.Text
+  bccAddr         String?  @db.Text
+  subject         String
+  attachmentCount Int      @default(0)
+  templateKey     String?
+  messageId       String?
+  createdAt       DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([userId])
+}
+
+model MonitorProject {
+  id          String              @id @default(cuid())
+  name        String
+  createdAt   DateTime            @default(now())
+  deployments ProjectDeployment[]
+}
+
+model ProjectDeployment {
+  id             String         @id @default(cuid())
+  projectId      String
+  project        MonitorProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  nodeId         String
+  node           ServerNode     @relation(fields: [nodeId], references: [id], onDelete: Cascade)
+  appName        String
+  namespace      String         @default("default")
+  required       Boolean        @default(true)
+  enabled        Boolean        @default(true)
+  healthRequired Boolean        @default(true)
+  createdAt      DateTime       @default(now())
+
+  @@unique([nodeId, appName, namespace])
+  @@index([projectId])
+}
+
+model MonitorSample {
+  id         String   @id @default(cuid())
+  nodeId     String
+  sampledAt  DateTime
+  receivedAt DateTime @default(now())
+  payload    String   @db.Text
+
+  @@index([nodeId, sampledAt])
+  @@index([receivedAt])
+}
+
+/// Personal hides do not change another person's message. No URL/plaintext is stored here.
+model ChatLinkPreviewHidden {
+  userId    String
+  scope     String   @db.VarChar(10)
+  messageId String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, scope, messageId])
+}
+
+/// A bounded, resumable administrative broadcast. No old-user migration.
+model BroadcastJob {
+  id                 String   @id @default(uuid())
+  title              String   @db.VarChar(160)
+  body               String   @db.Text
+  cutoff             DateTime
+  total              Int      @default(0)
+  processed          Int      @default(0)
+  cursor             String?
+  state              String   @default("PENDING") @db.VarChar(24)
+  pushSent           Int      @default(0)
+  pushFailed         Int      @default(0)
+  pushSkippedBatches Int      @default(0)
+  pushFailedBatches  Int      @default(0)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  batches            BroadcastPushBatch[]
+
+  @@index([state, createdAt])
+}
+
+/// Push batches are persisted independently from the notification transaction.
+model BroadcastPushBatch {
+  id           String   @id @default(cuid())
+  jobId        String
+  job          BroadcastJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  userIds      String[]
+  deviceCursor String?
+  state        String   @default("PENDING") @db.VarChar(16)
+  leaseToken   String?
+  leaseUntil   DateTime?
+  attempts     Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([state, leaseUntil, createdAt])
+  @@index([jobId, state])
+}
+
+// Separate system workspace: no Group, GroupMember, invite, channel or DM.
+model CoordinationHub {
+  id    String             @id
+  cases CoordinationCase[]
+}
+
+enum CoordinationStatus {
+  DRAFT
+  SENT
+  ACKNOWLEDGED
+  CLOSED
+  WITHDRAWN
+}
+
+enum CoordinationAction {
+  CREATED
+  EDITED
+  SENT
+  ACKNOWLEDGED
+  CLOSED
+  WITHDRAWN
+}
+
+model CoordinationCase {
+  id           String               @id @default(cuid())
+  hubId        String               @default("MAIN")
+  hub          CoordinationHub      @relation(fields: [hubId], references: [id], onDelete: Restrict)
+  groupId      String?
+  group        Group?               @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  groupLabel   String
+  title        String               @db.VarChar(120)
+  brief        String               @db.VarChar(4000)
+  internalNote String               @default("") @db.VarChar(4000)
+  response     String?              @db.VarChar(2000)
+  status       CoordinationStatus   @default(DRAFT)
+  revision     Int                  @default(1)
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+  sentAt       DateTime?
+  events       CoordinationEvent[]
+
+  @@index([groupId, id])
+}
+
+model CoordinationEvent {
+  id        String             @id @default(cuid())
+  caseId    String
+  item      CoordinationCase   @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  actorId   String
+  action    CoordinationAction
+  revision  Int
+  createdAt DateTime           @default(now())
+
+  @@unique([caseId, revision])
+}

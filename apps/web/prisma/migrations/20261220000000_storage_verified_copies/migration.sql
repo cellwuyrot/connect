@@ -1,0 +1,1 @@
+ALTER TABLE "UploadedFile" ADD COLUMN "storageKey" TEXT, ADD COLUMN "sha256" TEXT;

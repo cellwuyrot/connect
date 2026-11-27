@@ -1,0 +1,30 @@
+import { beforeEach, expect, it, vi } from "vitest";
+import { NextRequest } from "next/server";
+import { prismaMock, row } from "@/test/prismaMock";
+const session = vi.hoisted(() => vi.fn());
+const visible = vi.hoisted(() => vi.fn());
+vi.mock("next-auth", () => ({ getServerSession: session }));
+vi.mock("@/lib/auth", () => ({ authOptions: {} }));
+vi.mock("@/lib/prisma", () => ({ default: prismaMock }));
+vi.mock("@/lib/rateLimit", () => ({ rateLimit: vi.fn().mockResolvedValue(null) }));
+vi.mock("@/lib/connectPermissions", () => ({ getVisibleChannelIds: visible }));
+import { GET } from "./route";
+const req = () => new NextRequest("http://localhost/api/search?q=hello&type=all");
+beforeEach(() => { session.mockReset(); visible.mockReset(); });
+it("requires authentication", async () => {
+  session.mockResolvedValue(null);
+  expect((await GET(req())).status).toBe(401);
+});
+it("searches users and only channels visible to the current user", async () => {
+  session.mockResolvedValue({ user: { id: "me" } });
+  visible.mockResolvedValue(["allowed"]);
+  prismaMock.message.findMany.mockResolvedValue(row([{ id: "m", content: "hello" }]));
+  prismaMock.user.findMany.mockResolvedValue(row([{ id: "u", name: "hello" }]));
+  const response = await GET(req());
+  const data = await response.json();
+  expect(visible).toHaveBeenCalledWith("me");
+  expect(prismaMock.message.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ channelId: { in: ["allowed"] } }) }));
+  expect(data.messages).toHaveLength(1);
+  expect(data.users).toHaveLength(1);
+  expect(data).not.toHaveProperty("articles");
+});
